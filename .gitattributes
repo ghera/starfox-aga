@@ -1,0 +1,5 @@
+# The public release repository: tools/dist/make-dist.sh copies this file there as .gitattributes.
+# Text with LF line ends everywhere; the Amiga files are binary, never converted.
+* text=auto eol=lf
+StarFoxAGA/** binary
+*.dat binary
