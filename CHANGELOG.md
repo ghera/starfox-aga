@@ -2,7 +2,7 @@
 
 Every distributed version, newest first: what changed in the engine and in the game (`tools/dist/make-dist.sh` copies this file into the distribution).
 
-## 0.3.520 (2026-11-27)
+## 0.3.522 (2026-11-27)
 
 Since 0.3.513.
 
