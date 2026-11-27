@@ -1,0 +1,89 @@
+# Star Fox AGA - changes
+
+Every distributed version, newest first: what changed in the engine and in the game (`tools/dist/make-dist.sh` copies this file into the distribution).
+
+## 0.3.513 (2026-11-27)
+
+Since 0.2.389.
+
+### Installing
+
+- The game no longer contains the original's data: you make `starfox.dat` from your own Star Fox (USA) ROM with the included extractor (Python 3, on your PC). For hard disks: there is no floppy in this version.
+- 4 MB of Fast RAM required.
+
+### Sound
+
+- Sound effects: the original's, recorded from its own sound driver (`sfx.dat`), played where the original plays them: shots, hits, explosions, the Nova Bomb, items, boosts, fly-bys, the boss, the radio voices. No music yet.
+
+### Game
+
+- The player's hits: screen flash, white flash on the ship, sparks when a wing touches something
+- The course clear as the original's: the wingmen's messages, the game going on behind the recap, the ship and its boost flames, the end wipe
+- The death: the red circle at the explosion, the restart's STAGE 1 over black
+- The game slows down like the SNES's when a frame takes longer than a tick (`NOSLOWDOWN` to keep the speed; off in the benchmark)
+- A destroyed object's faces fly apart, as in the original (`NODEBRIS` to show only the explosion)
+- Items: the wireframe flash over the ship after a pickup
+- HUD: the limit arrows
+- The recap: fire restarts the course
+- Boss fixes; two more enemy path commands
+
+### Graphics
+
+- STAGE 1, STAGE-1 CLEAR and SCRAMBLE as hardware sprites, blinking on the original's timeline
+- `SNESVIEW`: the 3D in the SNES's 224 x 192 area, with a black border
+- `SIMPLESHADOWS`: an ellipse under each object
+- The boss keeps its colours far away
+- The explosion circle grows to the screen's corners
+- The intro opens with a band and a fade
+
+### Controls and menu
+
+- Joystick with two buttons: 2nd tilts (twice: barrel roll), 2nd + up / down boosts / brakes
+- CD32 pad, detected at startup (`NOCD32` skips the check)
+- Keyboard: a key for every action for each hand
+- The menu has a line per setting (size, shadows, debris, video); the `FULL` and `LIGHT` presets are gone
+
+### Speed
+
+A1200 020 + Fast RAM, FULL NTSC benchmark: 15.52 fps average, 1% low 7.32; 0.2.389: 15.98, 8.24.
+
+## 0.2.389 (2026-11-22)
+
+Since 0.1.289.
+
+### Game
+
+- Enemies spawned by other objects: the pillar robots, the carrier's drops
+- Enemy paths that react to the player's position
+- Power-ups: Nova Bomb item, double laser pod (taken twice: the beam ball), wing repair
+- The ring gates spin and give back 20 shield
+- Explosion circles drawn with the original's circle programs
+- Laser hit flash; the player's shot at its full length
+- Opening sequence: the SCRAMBLE tunnel with the escort ships and their boost, pillars and arches in the right order, the closed floor; the team's messages when leaving the base
+- Fixed: the freeze at the third Nova Bomb; the intro no longer shows the stage's objects
+- Fixed: the course recap on 68030/68060 builds
+
+### Graphics
+
+- Nova Bomb: the translucent disc, with the sky and ground bands under it exactly as without it
+- Lit faces shaded by rotation, with the game's sine table
+- Engine flame in the intro, boost glow
+- FULL uses the 3-plane mountain strip too
+- Fixed (PAL): in some banks the lowest ground band turned a lighter green down to the bottom of the screen
+- Fixed: a stray dark texel on the base's crest
+
+### Speed
+
+A1200 020 + Fast RAM, FULL NTSC benchmark: 15.98 fps average, 1% low 8.24.
+
+- Faster enemy path interpreter, scaled sprites (explosions, smoke) and polygon set-up
+- The opening tunnel's lines drawn by the Blitter and the CPU in parallel
+- The Nova Bomb's disc and palette work made cheaper
+
+## 0.1.289 (2026-11-18)
+
+- Fixed: at the end of the intro the scene shrank towards the centre for a moment, when the camera moves behind the ship
+
+## 0.1.288 (2026-11-18)
+
+First public release: Corneria, course 1, from the launch to mid-course; benchmark and play from the boot menu.

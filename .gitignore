@@ -1,0 +1,21 @@
+# The public release repository (github.com/ghera/starfox-aga): tools/dist/make-dist.sh copies
+# this file there as .gitignore.
+
+# Data made from the player's own ROM: never published
+starfox.dat
+*.sfc
+*.smc
+*.SFC
+*.SMC
+
+# Python's caches (the extractor run in place)
+__pycache__/
+*.pyc
+
+# Operating systems and editors
+.DS_Store
+Thumbs.db
+desktop.ini
+*.info.bak
+.vscode/
+.idea/
