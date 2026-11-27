@@ -9,7 +9,7 @@ Version 0.3.520.
 
 | | |
 |---|---|
-| `StarFoxAGA/`, `StarFoxAGA.info` | the game and its drawer's icon: copy both to your hard disk |
+| `StarFoxAGA/` | the game: copy it to your hard disk |
 | `extractor/` | makes `StarFoxAGA/starfox.dat` from your ROM |
 | `CHANGELOG.md` | what changed in each version |
 | `README.md` | this file |
@@ -30,8 +30,8 @@ python3 extractor/extract.py starfox.sfc StarFoxAGA/starfox.dat
 ```
 
 It takes a few seconds, checks that the ROM is the right one (Star Fox USA, with or without a copier
-header) and sends nothing anywhere. Then copy the `StarFoxAGA` drawer, with `starfox.dat` in it, and
-its icon `StarFoxAGA.info` to the Amiga's hard disk.
+header) and sends nothing anywhere. Then copy the `StarFoxAGA` drawer, with `starfox.dat` in it, to
+the Amiga's hard disk.
 
 ## How to use
 
