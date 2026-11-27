@@ -2,6 +2,16 @@
 
 Every distributed version, newest first: what changed in the engine and in the game (`tools/dist/make-dist.sh` copies this file into the distribution).
 
+## 0.3.520 (2026-11-27)
+
+Since 0.3.513.
+
+### Starting the game
+
+- From the Workbench: double-click the `starfox` icon. Its options are the icon's tooltypes, the same words as the Shell's (`SNESVIEW`, `SIMPLESHADOWS`, `NOSHADOWS`, `NODEBRIS`, `NTSC`, `PAL`, `BENCH`, `NOCD32`, `NOSLOWDOWN`, `GOD`), all off in parentheses to begin with. The report opens in a window at the end.
+- Icons for the drawer and the game, after the SNES logo.
+- From a Shell: the menu is now called `launcher`.
+
 ## 0.3.513 (2026-11-27)
 
 Since 0.2.389.

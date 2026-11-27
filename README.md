@@ -3,13 +3,13 @@
 A work-in-progress fan port of the SNES Star Fox (Corneria, course 1) to the Amiga 1200 AGA, written
 from scratch in C and 68k assembly, with no Super FX.
 
-Version 0.3.513.
+Version 0.3.520.
 
 ## Files
 
 | | |
 |---|---|
-| `StarFoxAGA/` | the game: copy it to your hard disk |
+| `StarFoxAGA/`, `StarFoxAGA.info` | the game and its drawer's icon: copy both to your hard disk |
 | `extractor/` | makes `StarFoxAGA/starfox.dat` from your ROM |
 | `CHANGELOG.md` | what changed in each version |
 | `README.md` | this file |
@@ -30,16 +30,40 @@ python3 extractor/extract.py starfox.sfc StarFoxAGA/starfox.dat
 ```
 
 It takes a few seconds, checks that the ROM is the right one (Star Fox USA, with or without a copier
-header) and sends nothing anywhere. Then copy the `StarFoxAGA` drawer, with `starfox.dat` in it, to
-the Amiga's hard disk.
+header) and sends nothing anywhere. Then copy the `StarFoxAGA` drawer, with `starfox.dat` in it, and
+its icon `StarFoxAGA.info` to the Amiga's hard disk.
 
 ## How to use
 
-Open a Shell, go to the drawer and start the menu:
+There are two ways to start it.
+
+### From the Workbench
+
+Open the `StarFoxAGA` drawer and double-click the `starfox` icon. The options are the icon's
+tooltypes (select the icon, then Icons > Information...): it comes with all of them off, in
+parentheses; remove the parentheses to turn one on.
+
+| Tooltype | |
+|---|---|
+| `SNESVIEW` | the 3D in the SNES's 224 x 192 area (default: the whole screen) |
+| `SIMPLESHADOWS` | an ellipse under each object instead of the game's own shadows |
+| `NOSHADOWS` | no shadows |
+| `NODEBRIS` | a destroyed object shows only its explosion, no flying polygons |
+| `NTSC` / `PAL` | 320x200 at 60 Hz / 320x256 at 50 Hz (default: the machine's) |
+| `BENCH` | the benchmark instead of the game |
+| `NOCD32` | no CD32 pad detection |
+| `NOSLOWDOWN` | the game keeps its speed when a frame takes too long |
+| `GOD` | the shield kept full |
+
+At the end (Esc, or the benchmark's end) a window shows the report; close it to go back.
+
+### From a Shell
+
+Go to the drawer and start the launcher, a text menu of the same settings:
 
 ```
-cd Work:StarFoxAGA
-menu
+cd DH0:StarFoxAGA
+launcher
 ```
 
 The controls and the menu appear. The number keys choose the settings (the one in brackets is the
@@ -60,12 +84,14 @@ P) Play   B) Benchmark   Esc) Quit
 - Debris Off: a destroyed object shows only its explosion, no flying polygons.
 - It starts with everything at its most and the machine's video standard.
 
-The game can also be started directly: `starfox HELP` lists its options. It needs `starfox.dat`
-next to it; `sfx.dat` (the sound effects) is optional.
+The game can also be started directly, the tooltypes' words as options: `starfox HELP` lists
+them, for example `starfox SNESVIEW SIMPLESHADOWS`.
+
+It needs `starfox.dat` next to it; `sfx.dat` (the sound effects) is optional.
 
 The benchmark flies a fixed route from the launch tunnel to mid-course (about 65 s), then prints the
-report: frames, average fps, 1% and 0.1% lows, polygons per second. In Play, Esc returns to the menu
-with the same report.
+report: frames, average fps, 1% and 0.1% lows, polygons per second. In Play, Esc returns to the
+launcher (or the Workbench) with the same report.
 
 ## Controls
 
@@ -101,17 +127,30 @@ skips it (pin 5 never driven).
 - explosions, smoke and Super FX particles drawn by the 68020 in the 3D playfield, scaled and
   depth-sorted with the polygons
 
-## Benchmark of this version
+## Benchmarks of this version
 
-WinUAE cycle-exact, A1200 68020 14 MHz + Fast RAM, everything at its most, NTSC:
+WinUAE cycle-exact, NTSC, 4 MB of Fast RAM.
+
+A1200, 68020 14 MHz, `SNESVIEW SIMPLESHADOWS`:
 
 ```
-  1011 frames in 65.18 s
-  average    15.52 fps  (64.39 ms)
-  1% low     7.32 fps  (136.46 ms)
+  1162 frames in 65.13 s
+  average    17.89 fps  (55.88 ms)
+  1% low     7.90 fps  (126.45 ms)
   0.1% low   6.66 fps  (150.14 ms)
-  polygons/s  average 1259, best second 2448
-  polygons/frame  average 81, max 300
+  polygons/s  average 1188, best second 2624
+  polygons/frame  average 66, max 271
+```
+
+Blizzard 1230, 68030 50 MHz, everything at its most:
+
+```
+  1577 frames in 65.11 s
+  average    24.26 fps  (41.20 ms)
+  1% low     12.97 fps  (77.07 ms)
+  0.1% low   11.98 fps  (83.41 ms)
+  polygons/s  average 2103, best second 4432
+  polygons/frame  average 86, max 306
 ```
 
 ## Development
@@ -122,6 +161,18 @@ in an emulator.
 
 Feedback welcome: please report your machine (CPU, Fast RAM, hard disk or emulator) and the report
 printed at the end of the benchmark.
+
+## Reporting a bug
+
+Please open an issue at [github.com/ghera/starfox-aga/issues](https://github.com/ghera/starfox-aga/issues) with:
+
+- **the machine**: the Amiga model, processor and its speed, Fast and Chip RAM, Kickstart and
+  Workbench versions; on an emulator, which one and its settings (its configuration file is best);
+- **the version** (the first line of `starfox HELP`, or the report's) and the options or tooltypes
+  used;
+- **what happened and what you expected**, with **screenshots**, and the report printed at the end
+  if there is one;
+- **the steps that make it happen again**.
 
 ## Legal
 
