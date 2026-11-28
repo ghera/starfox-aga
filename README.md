@@ -3,7 +3,7 @@
 A work-in-progress fan port of the SNES Star Fox to the Amiga 1200 AGA, written
 from scratch in C and 68k assembly, with no Super FX.
 
-**Version 0.3.529**
+**Version 0.3.534**
 
 ### Status
 
@@ -82,10 +82,10 @@ current one):
 
 ```
 Graphics
-  Size     1) SNES   2) Full
-  Shadows  3) None   4) Simple   5) Full
-  Debris   6) Off    7) On
-Video      8) NTSC   9) PAL
+  Size     1) SNES     2) [Full]
+  Shadows  3) None     4) Simple   5) [Full]
+  Debris   6) Off      7) [On]
+  Video    8) [NTSC]   9) PAL
 
 P) Play   B) Benchmark   Esc) Quit
 ```
@@ -106,24 +106,24 @@ launcher (or the Workbench) with the same report.
 
 ## Controls
 
-| Action | Keyboard (one hand / the other) | Joystick |
-|---|---|---|
-| fly | Arrows / WASD | stick |
-| lasers | Ctrl / Return | 1st button |
-| Nova Bomb | Space | |
-| boost | left Shift / right Shift | 2nd + up |
-| brake | left Alt / right Alt | 2nd + down |
-| tilt (twice: barrel roll) | Z, X / N, M | 2nd + left, right |
+| Action | CD32 pad | Joystick | Keyboard (one hand / the other) |
+|---|---|---|---|
+| fly | D-pad | stick | Arrows / WASD |
+| lasers | red | 1st button | Ctrl / Return |
+| Nova Bomb | blue | | Space |
+| boost | green | 2nd + up | L-Shift / R-Shift |
+| brake | yellow | 2nd + down | L-Alt / R-Alt |
+| tilt (twice: barrel roll) | <<, >> | 2nd + left, right | Z, X / N, M |
 
-Every action has a key for each hand: Arrows + Z/X + Ctrl + left Shift + left Alt, or WASD + N/M +
-Return + right Shift + right Alt; Space between the two. 1st, 2nd: the joystick's fire buttons
-(port 2; on a Master System pad buttons 1 and 2, on a Mega Drive pad B and C). 2nd held keeps the
-tilt on the last side pushed.
-
-CD32 pad (port 2, detected at startup): red lasers, blue Nova Bomb, green boost, yellow brake,
-shoulders tilt (twice: barrel roll). The report shows "controller: CD32 pad" or "joystick".
+CD32 pad: port 2, detected at startup. The report shows "controller: CD32 pad" or "joystick".
 Detection drives pin 5 of port 2 low for a moment, which the CD32 pad needs; the `NOCD32` option
 skips it (pin 5 never driven).
+
+Joystick: port 2; 1st, 2nd are its fire buttons (on a Master System pad buttons 1 and 2, on a Mega
+Drive pad B and C). 2nd held keeps the tilt on the last side pushed.
+
+Keyboard: every action has a key for each hand: Arrows + Z, X + Ctrl + L-Shift + L-Alt, or
+WASD + N, M + Return + R-Shift + R-Alt; Space between the two.
 
 ## Technical notes
 
@@ -145,11 +145,11 @@ WinUAE cycle-exact, NTSC, 4 MB of Fast RAM.
 A1200, 68020 14 MHz, `SNESVIEW SIMPLESHADOWS`:
 
 ```
-  1162 frames in 65.18 s
+  1161 frames in 65.13 s
   average    17.83 fps  (56.05 ms)
-  1% low     7.90 fps  (126.45 ms)
-  0.1% low   6.66 fps  (150.14 ms)
-  polygons/s  average 1189, best second 2629
+  1% low     7.82 fps  (127.79 ms)
+  0.1% low   7.05 fps  (141.80 ms)
+  polygons/s  average 1190, best second 2629
   polygons/frame  average 66, max 275
 ```
 
@@ -158,7 +158,7 @@ Blizzard 1230, 68030 50 MHz, maximum settings:
 ```
   1577 frames in 65.11 s
   average    24.26 fps  (41.20 ms)
-  1% low     13.14 fps  (76.07 ms)
+  1% low     12.97 fps  (77.07 ms)
   0.1% low   11.98 fps  (83.41 ms)
   polygons/s  average 2102, best second 4434
   polygons/frame  average 86, max 306

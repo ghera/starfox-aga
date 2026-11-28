@@ -2,6 +2,14 @@
 
 Every distributed version, newest first: what changed in the engine and in the game (`tools/dist/make-dist.sh` copies this file into the distribution).
 
+## 0.3.534 (2026-11-28)
+
+Since 0.3.529.
+
+### Starting the game
+
+- The launcher lists the controls in the same order and notation as the README: CD32 pad / joystick / keyboard.
+
 ## 0.3.529 (2026-11-28)
 
 Since 0.3.525.
