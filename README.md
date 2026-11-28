@@ -1,9 +1,16 @@
 # Star Fox AGA
 
-A work-in-progress fan port of the SNES Star Fox (Corneria, course 1) to the Amiga 1200 AGA, written
+A work-in-progress fan port of the SNES Star Fox to the Amiga 1200 AGA, written
 from scratch in C and 68k assembly, with no Super FX.
 
-Version 0.3.522.
+Version 0.3.529.
+
+### Status
+
+- **Level 1 playable**: Corneria, from the launch to the boss and the course clear.
+- **Sound effects, but no music** (yet!). The player is already in place (ptplayer) and about
+  300 KB of chip RAM are free: all it needs is a 3- or 4-channel MOD of the Corneria theme.
+  If you make MODs, help is much appreciated :)
 
 ## Files
 
@@ -134,24 +141,41 @@ WinUAE cycle-exact, NTSC, 4 MB of Fast RAM.
 A1200, 68020 14 MHz, `SNESVIEW SIMPLESHADOWS`:
 
 ```
-  1164 frames in 65.16 s
-  average    17.89 fps  (55.88 ms)
-  1% low     7.82 fps  (127.79 ms)
+  1162 frames in 65.18 s
+  average    17.83 fps  (56.05 ms)
+  1% low     7.90 fps  (126.45 ms)
   0.1% low   6.66 fps  (150.14 ms)
-  polygons/s  average 1188, best second 2624
-  polygons/frame  average 66, max 271
+  polygons/s  average 1189, best second 2629
+  polygons/frame  average 66, max 275
 ```
 
 Blizzard 1230, 68030 50 MHz, everything at its most:
 
 ```
-  1578 frames in 65.11 s
+  1577 frames in 65.11 s
   average    24.26 fps  (41.20 ms)
   1% low     13.14 fps  (76.07 ms)
   0.1% low   11.98 fps  (83.41 ms)
-  polygons/s  average 2104, best second 4432
+  polygons/s  average 2102, best second 4434
   polygons/frame  average 86, max 306
 ```
+
+## Thanks
+
+This port would not exist without three projects. Star Fox AGA is not a fork of any of them,
+but they were essential throughout its development:
+
+- [**ultrastarfox**](https://github.com/Sunlitspace542/ultrastarfox): the game's own source code, which
+  can be built again; we read it to port the original's logic and the way it draws, routine by
+  routine.
+- [**StarFoxSNESRecomp**](https://github.com/mstan/StarFoxSNESRecomp): its static recompilation of the game
+  and its framework let us run the original on a PC and compare our port with it frame by frame, and
+  taught us the layout of the retail ROM.
+- [**starfox-enhanced**](https://github.com/kandowontu2/starfox-enhanced): its source port, built on
+  ultrastarfox, was our reference for how the original draws its scenes and how its game logic
+  works.
+
+Thank you to their authors.
 
 ## Development
 

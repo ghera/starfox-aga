@@ -2,6 +2,23 @@
 
 Every distributed version, newest first: what changed in the engine and in the game (`tools/dist/make-dist.sh` copies this file into the distribution).
 
+## 0.3.529 (2026-11-28)
+
+Since 0.3.525.
+
+### Starting the game
+
+- The launcher's controls are listed by action, with the CD32 pad, joystick and keyboard on each line, and its settings are lined up in columns.
+
+## 0.3.525 (2026-11-28)
+
+Since 0.3.522.
+
+### Game
+
+- A robot carrying a pillar drops it as soon as it is destroyed, as in the original (the pillar used to go on for about a second as if still carried).
+- SCRAMBLE and STAGE n: no flash of the whole text just before the blinking starts and just after it ends.
+
 ## 0.3.522 (2026-11-27)
 
 Since 0.3.513.
