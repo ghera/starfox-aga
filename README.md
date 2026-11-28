@@ -3,7 +3,7 @@
 A work-in-progress fan port of the SNES Star Fox to the Amiga 1200 AGA, written
 from scratch in C and 68k assembly, with no Super FX.
 
-Version 0.3.529.
+**Version 0.3.529**
 
 ### Status
 
@@ -11,6 +11,9 @@ Version 0.3.529.
 - **Sound effects, but no music** (yet!). The player is already in place (ptplayer) and about
   300 KB of chip RAM are free: all it needs is a 3- or 4-channel MOD of the Corneria theme.
   If you make MODs, help is much appreciated :)
+
+This repository holds the distribution only: when the project is complete, all of its source
+code will be released too.
 
 ## Files
 
