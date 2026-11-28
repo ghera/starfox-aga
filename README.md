@@ -8,8 +8,9 @@ from scratch in C and 68k assembly, with no Super FX.
 ### Status
 
 - **Level 1 playable**: Corneria, from the launch to the boss and the course clear.
-- **Sound effects, but no music** (yet!). The player is already in place (ptplayer) and about
-  300 KB of chip RAM are free: all it needs is a 3- or 4-channel MOD of the Corneria theme.
+- **Sound effects, but no music** (yet!). The player is already in place (ptplayer) and tested
+  with a generic 4-channel MOD: all it needs is a 4- or (preferably) 3-channel MOD of the Corneria
+  theme (300 KB of chip RAM still free).
   If you make MODs, help is much appreciated :)
 
 This repository holds the distribution only: when the project is complete, all of its source
