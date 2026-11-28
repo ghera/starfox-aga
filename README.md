@@ -92,7 +92,7 @@ P) Play   B) Benchmark   Esc) Quit
 - Size SNES: the 3D in the SNES's 224 x 192 area; Full: the whole screen.
 - Shadows Simple: an ellipse under each object; Full: the game's own.
 - Debris Off: a destroyed object shows only its explosion, no flying polygons.
-- It starts with everything at its most and the machine's video standard.
+- It starts with every setting at maximum and the machine's video standard.
 
 The game can also be started directly, the tooltypes' words as options: `starfox HELP` lists
 them, for example `starfox SNESVIEW SIMPLESHADOWS`.
@@ -152,7 +152,7 @@ A1200, 68020 14 MHz, `SNESVIEW SIMPLESHADOWS`:
   polygons/frame  average 66, max 275
 ```
 
-Blizzard 1230, 68030 50 MHz, everything at its most:
+Blizzard 1230, 68030 50 MHz, maximum settings:
 
 ```
   1577 frames in 65.11 s
