@@ -3,14 +3,14 @@
 A work-in-progress fan port of the SNES Star Fox to the Amiga 1200 AGA, written
 from scratch in C and 68k assembly, with no Super FX.
 
-**Version 0.3.534**
+**Version 0.3.539**
 
 ### Status
 
 - **Level 1 playable**: Corneria, from the launch to the boss and the course clear.
 - **Sound effects, but no music** (yet!). The player is already in place (ptplayer) and tested
   with a generic 4-channel MOD: all it needs is a 4- or (preferably) 3-channel MOD of the Corneria
-  theme (300 KB of chip RAM still free).
+  theme (more than 500 KB of chip RAM still free).
   If you make MODs, help is much appreciated :)
 
 This repository holds the distribution only: when the project is complete, all of its source
@@ -29,6 +29,10 @@ code will be released too.
 
 - Amiga 1200 (AGA), 68020 or better, Kickstart 3.1, 4 MB of Fast RAM, a hard disk. Tested in
   WinUAE (cycle-exact); real hardware still to be confirmed.
+- At least 1.5 MB of chip RAM free when the game starts (without music). A Workbench in many
+  colours, with a backdrop picture or many windows open, can leave too little: the game then runs
+  without sound effects (the report says so). Close windows, use fewer colours, or set the
+  `CLOSEWB` tooltype, which closes the Workbench while you play.
 - On your PC: Python 3, and a Star Fox (USA) SNES ROM image that you own.
 
 ## Installing
@@ -63,8 +67,8 @@ parentheses; remove the parentheses to turn one on.
 | `NTSC` / `PAL` | 320x200 at 60 Hz / 320x256 at 50 Hz (default: the machine's) |
 | `BENCH` | the benchmark instead of the game |
 | `NOCD32` | no CD32 pad detection |
+| `CLOSEWB` | closes the Workbench while playing, to free its chip RAM (see Requirements) |
 | `NOSLOWDOWN` | the game keeps its speed when a frame takes too long |
-| `GOD` | the shield kept full |
 
 At the end (Esc, or the benchmark's end) a window shows the report; close it to go back.
 
@@ -145,12 +149,12 @@ WinUAE cycle-exact, NTSC, 4 MB of Fast RAM.
 A1200, 68020 14 MHz, `SNESVIEW SIMPLESHADOWS`:
 
 ```
-  1161 frames in 65.13 s
+  1160 frames in 65.13 s
   average    17.83 fps  (56.05 ms)
-  1% low     7.82 fps  (127.79 ms)
-  0.1% low   7.05 fps  (141.80 ms)
-  polygons/s  average 1190, best second 2629
-  polygons/frame  average 66, max 275
+  1% low     7.99 fps  (125.12 ms)
+  0.1% low   6.66 fps  (150.14 ms)
+  polygons/s  average 1190, best second 2601
+  polygons/frame  average 66, max 271
 ```
 
 Blizzard 1230, 68030 50 MHz, maximum settings:
@@ -160,7 +164,7 @@ Blizzard 1230, 68030 50 MHz, maximum settings:
   average    24.26 fps  (41.20 ms)
   1% low     12.97 fps  (77.07 ms)
   0.1% low   11.98 fps  (83.41 ms)
-  polygons/s  average 2102, best second 4434
+  polygons/s  average 2103, best second 4428
   polygons/frame  average 86, max 306
 ```
 

@@ -2,6 +2,23 @@
 
 Every distributed version, newest first: what changed in the engine and in the game (`tools/dist/make-dist.sh` copies this file into the distribution).
 
+## 0.3.539 (2026-11-28)
+
+Since 0.3.534.
+
+### Game
+
+- The ring just before the boss is a checkpoint, as in the original: flying through it gives shield and, after a death at the boss, the game restarts there instead of at the arches.
+- After a death at the boss: the ground objects (tanks, robots) are hit by shots and collide again, no still and silent rings are left from the attempt before, the ENEMY bar stays hidden until the boss is back, and INCOMING ENEMY sounds at every approach.
+
+### Memory and sound
+
+- 286 KB less chip RAM used: the game now needs at least 1.5 MB of chip RAM free (without music).
+- `CLOSEWB` (option and tooltype): closes the Workbench while playing, to free its chip RAM.
+- When there is not enough chip RAM for the sound effects, the report says so (the game used to run silent with no explanation).
+- The report started from the Workbench counts the program's memory correctly.
+- `GOD` is no longer in the distribution.
+
 ## 0.3.534 (2026-11-28)
 
 Since 0.3.529.
