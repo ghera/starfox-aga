@@ -2,6 +2,19 @@
 
 Every distributed version, newest first: what changed in the engine and in the game (`tools/dist/make-dist.sh` copies this file into the distribution).
 
+## 0.3.546 (2026-11-30)
+
+Since 0.3.539.
+
+### Graphics
+
+- Textured faces are drawn as in the original: the stray dark line under the towers' crest when the view is tilted is gone, and the crests on the base's walls are no longer distorted.
+
+### Speed
+
+- The opening tunnel is faster: its lines are drawn by new assembly code, and its slowest frame takes 111 ms instead of 128 ms (A1200 with fast RAM, in WinUAE).
+- The frames with a screen flash (a hit) are about 7 ms quicker.
+
 ## 0.3.539 (2026-11-28)
 
 Since 0.3.534.
