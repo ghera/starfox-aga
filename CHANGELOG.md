@@ -2,6 +2,15 @@
 
 Every distributed version, newest first: what changed in the engine and in the game (`tools/dist/make-dist.sh` copies this file into the distribution).
 
+## 0.3.611 (2026-12-02)
+
+Since 0.3.609.
+
+### Game
+
+- The game starts again from the icon and from the launcher's Play: 0.3.609 stopped at once with
+  "unknown option", because its build did not accept the `INTRO` option they pass.
+
 ## 0.3.609 (2026-12-02)
 
 Since 0.3.546.

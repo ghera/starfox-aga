@@ -3,7 +3,7 @@
 A work-in-progress fan port of the SNES Star Fox to the Amiga 1200 AGA, written
 from scratch in C and 68k assembly, with no Super FX.
 
-**Version 0.3.609**
+**Version 0.3.611**
 
 ### Status
 
@@ -150,11 +150,11 @@ WinUAE cycle-exact, NTSC, 4 MB of Fast RAM.
 A1200, 68020 14 MHz, `SNESVIEW SIMPLESHADOWS`:
 
 ```
-  1258 frames in 65.14 s
+  1259 frames in 65.14 s
   average    19.33 fps  (51.71 ms)
   1% low     8.95 fps  (111.60 ms)
   0.1% low   7.49 fps  (133.46 ms)
-  polygons/s  average 1304, best second 2834
+  polygons/s  average 1307, best second 2834
   polygons/frame  average 67, max 279
 ```
 
@@ -165,7 +165,7 @@ Blizzard 1230, 68030 50 MHz, maximum settings:
   average    25.94 fps  (38.53 ms)
   1% low     14.98 fps  (66.73 ms)
   0.1% low   14.98 fps  (66.73 ms)
-  polygons/s  average 2284, best second 4670
+  polygons/s  average 2285, best second 4711
   polygons/frame  average 88, max 305
 ```
 
