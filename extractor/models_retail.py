@@ -71,8 +71,12 @@ C2F0 C3EC C408 C424 C478 C494 C53C C868 C92C C948 C964 D304 D320 D33C D374 D3AC 
 D470 D844 DC6C DD4C DD84 DDA0 E2C4 E388 E4D8 E6D0
 C4CC B1FD
 C360 C37C C398 C3B4
+E5F0 E644 C8A0 E628 E60C B091 B0AD BCD0
 """
 
+# The last row of LIVE_SHAPES_TEXT (2026-12-01): the intro and the title (SF/MAPS/INTRO.ASM, TITLE.ASM):
+# the old-type Arwings E5F0, the carrier E644 with its parts C8A0 and E628, debris E60C, the explosion's
+# sprites B091 and B0AD, the title's Arwing BCD0. The others it spawns were already here.
 # --- the original shape fix of dump_objects.cpp (2026-11-16): the launch base's tunnel mouth
 # (retail DDA0) is one unit off in x and z from the base it closes (DD84): moved by (+1, 0, +1).
 FIX_SHAPE = 0xDDA0

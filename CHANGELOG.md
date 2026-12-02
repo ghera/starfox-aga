@@ -2,6 +2,34 @@
 
 Every distributed version, newest first: what changed in the engine and in the game (`tools/dist/make-dist.sh` copies this file into the distribution).
 
+## 0.3.609 (2026-12-02)
+
+Since 0.3.546.
+
+### Game
+
+- The space intro and the title screen before the game, as in the original: the launcher's Play
+  and the icon start with them, the benchmark does not (the `INTRO` option and tooltype). The
+  ships, the text, the star dust, the explosions and the fades were checked frame by frame against
+  the original; the title screen uses the whole screen.
+
+### Graphics
+
+- The sky's colour bands are drawn with their full 24-bit colours, row by row, in the way Guardian
+  AGA draws its background.
+- Faces of large objects close to the view no longer vanish for one frame.
+
+### Speed
+
+- About 5 to 7% faster on the benchmark (A1200 with fast RAM, in WinUAE), from the new background
+  and from faces wholly on screen drawn without clipping tests.
+
+### Memory and options
+
+- The game now needs 1.8 MB of chip RAM free with the intro, 1.65 MB without it (it was 1.5 MB);
+  with less, it runs without sound effects.
+- The icon has `INTRO` and `CLOSEWB` on by default, and a new picture: the title's logo.
+
 ## 0.3.546 (2026-11-30)
 
 Since 0.3.539.

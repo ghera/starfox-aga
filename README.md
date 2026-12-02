@@ -3,7 +3,7 @@
 A work-in-progress fan port of the SNES Star Fox to the Amiga 1200 AGA, written
 from scratch in C and 68k assembly, with no Super FX.
 
-**Version 0.3.546**
+**Version 0.3.609**
 
 ### Status
 
@@ -29,7 +29,8 @@ code will be released too.
 
 - Amiga 1200 (AGA), 68020 or better, Kickstart 3.1, 4 MB of Fast RAM, a hard disk. Tested in
   WinUAE (cycle-exact); real hardware still to be confirmed.
-- At least 1.5 MB of chip RAM free when the game starts (without music). A Workbench in many
+- At least 1.8 MB of chip RAM free when the game starts (1.65 MB with the `INTRO` tooltype off;
+  without music). A Workbench in many
   colours, with a backdrop picture or many windows open, can leave too little: the game then runs
   without sound effects (the report says so). Close windows, use fewer colours, or set the
   `CLOSEWB` tooltype, which closes the Workbench while you play.
@@ -149,23 +150,23 @@ WinUAE cycle-exact, NTSC, 4 MB of Fast RAM.
 A1200, 68020 14 MHz, `SNESVIEW SIMPLESHADOWS`:
 
 ```
-  1170 frames in 65.14 s
-  average    18.00 fps  (55.55 ms)
-  1% low     8.08 fps  (123.62 ms)
-  0.1% low   7.05 fps  (141.80 ms)
-  polygons/s  average 1215, best second 2873
-  polygons/frame  average 67, max 276
+  1258 frames in 65.14 s
+  average    19.33 fps  (51.71 ms)
+  1% low     8.95 fps  (111.60 ms)
+  0.1% low   7.49 fps  (133.46 ms)
+  polygons/s  average 1304, best second 2834
+  polygons/frame  average 67, max 279
 ```
 
 Blizzard 1230, 68030 50 MHz, maximum settings:
 
 ```
-  1600 frames in 65.11 s
-  average    24.66 fps  (40.53 ms)
-  1% low     13.90 fps  (71.90 ms)
-  0.1% low   11.98 fps  (83.41 ms)
-  polygons/s  average 2151, best second 4644
-  polygons/frame  average 87, max 306
+  1687 frames in 65.11 s
+  average    25.94 fps  (38.53 ms)
+  1% low     14.98 fps  (66.73 ms)
+  0.1% low   14.98 fps  (66.73 ms)
+  polygons/s  average 2284, best second 4670
+  polygons/frame  average 88, max 305
 ```
 
 ## Thanks

@@ -104,12 +104,14 @@ def main():
         run('sintab.py', rom, c('sintab_data.c'))
         sfs = os.path.join(tmp, 'corneria1.sfs')
         run('stagepack.py', rom, 'pack', '0D:CF8E', sfs)
+        isfs = os.path.join(tmp, 'intro.sfs')
+        run('stagepack.py', rom, 'pack', '0D:F796', isfs)
         r = gen_rom.Rom(data)
         gen_rom.hud(r, c('hud_data.c'))
         gen_rom.pal(r, c('pal_data.c'))
         gen_rom.texts(r, cdir)
         gen_rom.band(r, c('bands_data.c'))
-        gen_rom.stage(r, sfs, c('live_rom.c'))
+        gen_rom.stage(r, sfs, c('live_rom.c'), isfs)
 
         cmd = [sys.executable, where('dat', 'datc.py'), '--seg', 'g_dat', '--out', a.out,
                '--syms', a.syms or os.path.join(tmp, 'syms.s'), '--roots', a.roots, '--rom', rom]

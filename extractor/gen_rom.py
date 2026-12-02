@@ -235,7 +235,304 @@ def band(r, out):
 # ---------------------------------------------------------------- the stage
 
 
-def stage(r, sfs_path, out):
+IBG_TILES_END, IBG_MAP_END, IBG_PAL = 0x0A55AA, 0x0A5896, 224
+
+
+# the intro's shapes: the map's (the Arwings E5F0, the carrier E644 / E628 / C8A0, the fighters
+# E388 / C22C), the ported code's (the laser B34D, the smoke ADD5, the explosions' ACF5, the debris
+# E60C, the flashes B091 / B0AD, the null shape) and the title's Arwing
+INTRO_SHAPES = (0xACA1, 0xACF5, 0xADD5, 0xB091, 0xB0AD, 0xB34D, 0xBCD0, 0xC22C, 0xC8A0, 0xE388, 0xE5F0, 0xE60C,
+                0xE628, 0xE644)
+
+
+def introshapes(r, f):
+    """sh_zmax, sh_size and sh_shift of the intro's shapes, from their headers (bank 0, + 14, + 16,
+    + 7: as tools/oracle/logic_aux.py reads them): the logic's table while the intro runs (src/game/
+    logic.h LogicZmax; the game's own table has course 1's shapes only). The explosions' size and
+    the debris' speed go by sh_size."""
+    rows = []
+    for sh in INTRO_SHAPES:
+        o = sh & 0x7FFF
+        rows.append((sh, struct.unpack_from('<h', r.d, o + 14)[0], struct.unpack_from('<H', r.d, o + 16)[0], r.d[o + 7]))
+    f.write('/* the intro\'s shapes (gen_rom.py introshapes): shape, sh_zmax, sh_size, sh_shift */\n')
+    f.write('const unsigned short g_intro_nshapes = %d;\n' % len(rows))
+    f.write('const long g_intro_shapes[%d][4] = { %s };\n'
+            % (len(rows), ', '.join('{ 0x%04X, %d, %d, %d }' % x for x in rows)))
+
+
+def introbg(r, f):
+    """the intro's background layer (setbg intro: the stars and the planet, BG2, 64 x 64 tiles):
+    tiles = the block ending at $0A55AA (80 4bpp tiles, loaded at VRAM tile 192), map = the block
+    ending at $0A5896 (4 screens of 32 x 32 words, + 192 in VRAM), palette = the palette block's
+    rows at byte 224 (CGRAM rows 0..6: the map uses 0 and 6). Found on the oracle's VRAM / CGRAM
+    (tools/oracle/intro_title.script, dump i20: the two blocks equal to it byte for byte, the
+    layer rebuilt from them equal to the frame with screen row y = layer row y + bg2Yscroll + 16,
+    no horizontal scroll). It uses 15 colours: the second playfield's (src/video.c VidPicBuild).
+    Written: the tiles, the map (screen s at column s & 1, row s >> 1), per palette row and
+    index the playfield's colour 1..15 (0 transparent), and the 15 colours."""
+    tiles = decrunch(r.d, IBG_TILES_END)[0]
+    mp = struct.unpack('<4096H', decrunch(r.d, IBG_MAP_END)[0])
+    pal = decrunch(r.d, PAL_END)[0][IBG_PAL:IBG_PAL + 7 * 32]
+    used = Counter()
+    for w in mp:
+        a = (w & 0x3FF) * 32
+        p = (w >> 10) & 7
+        for y in range(8):
+            b = (tiles[a + 2 * y], tiles[a + 2 * y + 1], tiles[a + 16 + 2 * y], tiles[a + 17 + 2 * y])
+            for x in range(8):
+                v = sum(((b[k] >> x) & 1) << k for k in range(4))
+                if v:
+                    used[(p, v)] += 1
+    colours = []
+    lut = [0] * (8 * 16)
+    for (p, v), _n in sorted(used.items()):
+        c = struct.unpack('<H', pal[p * 32 + 2 * v:p * 32 + 2 * v + 2])[0]
+        if c not in colours:
+            colours.append(c)
+        lut[p * 16 + v] = colours.index(c) + 1
+    if len(colours) > 15:
+        raise SystemExit('introbg: %d colours, more than the playfield holds' % len(colours))
+    f.write('/* the intro\'s background layer (gen_rom.py introbg): 80 SNES 4bpp tiles, the 64 x 64 map,\n'
+            '   palette row and index -> playfield colour, the colours (0xRRGGBB, [0] unused) */\n')
+    f.write('const unsigned char g_ibg_tiles[%d] = {\n' % len(tiles))
+    for i in range(0, len(tiles), 32):
+        f.write('\t' + ','.join('%d' % b for b in tiles[i:i + 32]) + ',\n')
+    f.write('};\nconst unsigned short g_ibg_map[4096] = {\n')
+    for i in range(0, 4096, 32):
+        f.write('\t' + ','.join('%d' % w for w in mp[i:i + 32]) + ',\n')
+    f.write('};\nconst unsigned char g_ibg_lut[128] = { %s };\n' % ', '.join(map(str, lut)))
+    f.write('const unsigned long g_ibg_pal[16] = { 0, %s };\n'
+            % ', '.join('0x%06XUL' % rgb24(c) for c in colours + [0] * (15 - len(colours))))
+
+
+ITEXT_FONT = 0x0A3EDA
+ITEXT = (('NINTENDO', 0x8400), ('PRESENTS', 0x6200))
+
+
+def introtext(r, f):
+    """the intro's two lines of text as the Super FX prints them (SF/MARIO/MDSPRITE.MC msprint, the
+    scaled-down path): the 16 x 16 font mscalechars (data/font/moji_2.fon, at file offset $0A3EDA:
+    letter A first, 16 rows of a little-endian word, bit 15 the leftmost), each line scaled by a
+    16-bit fraction in x and y. A source pixel is plotted when the accumulator borrows
+    (acc -= scale, from 0 at each row's start, carried across the line's letters); row 0 is drawn,
+    then each borrow of the y accumulator draws the next source row on the next screen row and the
+    others are skipped. The scales are the scaled length over the unscaled one (66 / 128 and
+    49 / 128): checked on the oracle's frame 300 (tools/oracle/intro_title.script, dump i05), where
+    0x83E4 .. 0x8400 and 0x61F4 .. 0x6220 give its text bit for bit. Rows of 80 pixels."""
+    def glyph(c):
+        o = ITEXT_FONT + (ord(c) - ord('A')) * 32
+        return [r.d[o + 2 * i] | r.d[o + 2 * i + 1] << 8 for i in range(16)]
+
+    def line(text, ry, scale):
+        acc, out = 0, []
+        for ch in text:
+            w = glyph(ch)[ry]
+            for b in range(15, -1, -1):
+                acc -= scale
+                if acc < 0:
+                    acc += 65536
+                    out.append((w >> b) & 1)
+        return out
+
+    dims, bitmaps = [], []
+    for text, scale in ITEXT:
+        rows, acc = [line(text, 0, scale)], 0
+        for ry in range(1, 16):
+            acc -= scale
+            if acc < 0:
+                acc += 65536
+                rows.append(line(text, ry, scale))
+        while rows and not any(rows[0]):
+            rows.pop(0)
+        while rows and not any(rows[-1]):
+            rows.pop()
+        c0 = min(i for row in rows for i, v in enumerate(row) if v)
+        c1 = max(i for row in rows for i, v in enumerate(row) if v)
+        rows = [row[c0:c1 + 1] for row in rows]
+        if c1 - c0 + 1 > 80 or len(rows) > 10:
+            raise SystemExit('introtext: %s is %d x %d' % (text, c1 - c0 + 1, len(rows)))
+        dims.append((c1 - c0 + 1, len(rows)))
+        words = []
+        for k in range(10):
+            row = rows[k] if k < len(rows) else []
+            row = row + [0] * (80 - len(row))
+            words.append([sum(row[16 * j + b] << (15 - b) for b in range(16)) for j in range(5)])
+        bitmaps.append(words)
+    f.write('/* the intro\'s text (gen_rom.py introtext): width and rows, then 10 rows of 80 pixels */\n')
+    f.write('const unsigned char g_itext_dim[2][2] = { %s };\n' % ', '.join('{ %d, %d }' % d for d in dims))
+    f.write('const unsigned short g_itext_rows[2][10][5] = {\n%s};\n' % ''.join(
+        '\t{ %s },\n' % ', '.join('{ %s }' % ', '.join('0x%04X' % w for w in row) for row in bm) for bm in bitmaps))
+
+
+TT_BG2_TILES, TT_BG2_MAP, TT_BG3_TILES, TT_BG3_MAP = 0x0BB7A4, 0x0B8260, 0x0B9AD8, 0x0B9C38
+TT_PAL = {2: 3680, 3: 3712, 4: 3744, 5: 3776, 6: 3808, 0: 3840, 1: 3872}   # CGRAM row -> palette block byte
+TT_PAL3D = 0x018ACA           # $03:8ACA, the 3D's 16 colours (the intro's)
+TT_ROW0, TT_ROW1 = 16, 205    # the SNES rows shown (INIDISP by HDMA: 0..15 and 206.. are blanked)
+TT_ROWS, TT_TOP = 256, -13    # the rows written (PAL's 256) and the SNES row of the first: the 3D's row
+                             # r is the SNES frame's r + 15 on NTSC (r - 13 on PAL: 28 more rows above)
+
+
+def title(r, f):
+    """the title screen's art, composed (the oracle, tools/oracle/intro_title.script dump i45: every
+    pixel of the two layers equal to the frame with these offsets).
+    BG2 (4bpp): tiles = the block ending at $0BB7A4 (192 tiles), map = the block ending at $0B8260
+    (32 x 32), screen row y = layer row y + 2; its high-priority tiles (the portrait, PUSH START,
+    TM) are in front of the 3D, the others (the stars, the glow) behind. BG3 (2bpp): tiles = the
+    block ending at $0B9AD8, map = $0B9C38, screen (x, y) = layer (x - 4, y + 10): the logo and the
+    copyright, in front. CGRAM rows 0..6 from the palette block (TT_PAL).
+    For the engine's 8-plane title (src/video.c VidTitleBuild): colour indices 0..15 are the 3D's
+    palette (the renderer draws into the low four planes). The background art keeps its own
+    colours (the user, 2026-12-01: the planes are there to make up the colours): colour k of its
+    11 is index 16 * k with the low planes 0, and indices 16 * k + 1 .. + 15 repeat the 3D's
+    palette, so the Arwing drawn over a star shows its own colour and the 3D's colour 0 the star,
+    as BG1's transparent colour does. The foreground art gets its own indices from 192 (56 of the
+    64 left). The foreground is written apart from the background (g_title_flow / fhigh and its
+    mask), with its first and last groups of rows: the engine anchors the logo to the top of its
+    screen and the portrait with the copyright to the bottom (the user, 2026-12-01).
+    The whole screen (the user, 2026-12-01: the intro uses all the resolution there is): outside
+    the SNES's 256 x 190 the stars go on, the layer wrapped (it is 256 x 256), without the tiles
+    of the glowing star; the foreground art only where the SNES shows it. Written, 320 pixels wide (the
+    SNES's 256 in the middle), rows TT_ROW0 .. TT_ROW0 + TT_ROWS - 1: the low and the high four
+    planes (a row = 4 planes of 40 bytes), the foreground's mask (40 bytes a row), 256 colours."""
+    t2, m2 = decrunch(r.d, TT_BG2_TILES)[0], struct.unpack('<1024H', decrunch(r.d, TT_BG2_MAP)[0])
+    t3, m3 = decrunch(r.d, TT_BG3_TILES)[0], struct.unpack('<1024H', decrunch(r.d, TT_BG3_MAP)[0])
+    palb = decrunch(r.d, PAL_END)[0]
+    cg = {}
+    for row, at in TT_PAL.items():
+        for i, c in enumerate(struct.unpack('<16H', palb[at:at + 32])):
+            cg[row * 16 + i] = c
+    pal3d = struct.unpack('<16H', r.d[TT_PAL3D:TT_PAL3D + 32])
+
+    def pixel(tiles, bpp, w, x, y):
+        if w & 0x4000:
+            x = 7 - x
+        if w & 0x8000:
+            y = 7 - y
+        a = (w & 0x3FF) * 8 * bpp
+        if a + 8 * bpp > len(tiles):
+            return 0
+        v = 0
+        for pl in range(bpp):
+            v |= ((tiles[a + 2 * y + (pl & 1) + 16 * (pl >> 1)] >> (7 - x)) & 1) << pl
+        return v
+
+    W = 320
+    colours = []          # the foreground's, index TT_FG0 + position
+    bgcol = []            # the background's, index 16 * (1 + position)
+    TT_FG0 = 192
+    low = bytearray(TT_ROWS * 160)       # the background: the stars and the glow
+    high = bytearray(TT_ROWS * 160)
+    flow = bytearray(TT_ROWS * 160)      # the foreground art, apart: the engine places it
+    fhigh = bytearray(TT_ROWS * 160)
+    mask = bytearray(TT_ROWS * 40)
+    rows3 = set()         # the rows with the front layer's art (BG3: the logo, the copyright line)
+    counts = {}
+    for w in m2:                  # the colours of each low-priority tile
+        if not (w >> 13) & 1 and w not in counts:
+            counts[w] = set(pixel(t2, 4, w, x, y) for x in range(8) for y in range(8)) - {0}
+    glow = set(w for w, c in counts.items() if len(c) > 3)   # the stars' tiles have 1 to 3 colours
+    for a in range(TT_ROWS):
+        sy = TT_TOP + a
+        for X in range(W):
+            sx = X - (W - 256) // 2
+            inside = 0 <= sx < 256 and TT_ROW0 <= sy <= TT_ROW1
+            idx, fg, bidx = 0, 0, 0
+            ly = (sy + 2) & 255
+            w = m2[(ly >> 3) * 32 + ((sx & 255) >> 3)]
+            v = pixel(t2, 4, w, sx & 7, ly & 7)
+            if not inside and ((w >> 13) & 1 or w in glow):
+                v = 0
+            if v:
+                c = cg[((w >> 10) & 7) * 16 + v]
+                if (w >> 13) & 1:
+                    fg = 1
+                    if c not in colours:
+                        colours.append(c)
+                    idx = TT_FG0 + colours.index(c)
+                elif c & 0x7FFF:
+                    if c not in bgcol:
+                        bgcol.append(c)
+                    bidx = 16 * (1 + bgcol.index(c))
+            ly, lx = (sy + 10) & 255, (sx - 4) & 255
+            w = m3[(ly >> 3) * 32 + (lx >> 3)]
+            v = pixel(t3, 2, w, lx & 7, ly & 7) if inside else 0
+            # the copyright line's tiles are opaque black around the letters (SNES rows 198..205, the
+            # whole width): on the SNES the Arwing goes behind that black band. The user, 2026-12-01:
+            # no band, the Arwing behind the letters only (a departure from the original)
+            if v and not cg[((w >> 10) & 7) * 4 + v] & 0x7FFF:
+                v = 0
+            if v:
+                c = cg[((w >> 10) & 7) * 4 + v]
+                fg = 1
+                rows3.add(a)
+                if c not in colours:
+                    colours.append(c)
+                idx = TT_FG0 + colours.index(c)
+            x = X
+            bit = 0x80 >> (x & 7)
+            for p in range(4):
+                if bidx & (1 << p):
+                    low[a * 160 + p * 40 + (x >> 3)] |= bit
+                if bidx & (16 << p):
+                    high[a * 160 + p * 40 + (x >> 3)] |= bit
+                if fg and idx & (1 << p):
+                    flow[a * 160 + p * 40 + (x >> 3)] |= bit
+                if fg and idx & (16 << p):
+                    fhigh[a * 160 + p * 40 + (x >> 3)] |= bit
+            if fg:
+                mask[a * 40 + (x >> 3)] |= bit
+    if len(colours) > 256 - TT_FG0 or 16 * (1 + len(bgcol)) > TT_FG0:
+        raise SystemExit('title: %d foreground colours, %d background' % (len(colours), len(bgcol)))
+    p3 = [0] + [rgb24(c) for c in pal3d[1:]]
+    pal = list(p3)
+    for c in bgcol:
+        pal += [rgb24(c)] + p3[1:]
+    pal += [0] * (TT_FG0 - len(pal)) + [rgb24(c) for c in colours]
+    pal += [0] * (256 - len(pal))
+
+    def arr(name, data):
+        f.write('const unsigned char %s[%d] = {\n' % (name, len(data)))
+        for i in range(0, len(data), 40):
+            f.write('\t' + ','.join('%d' % b for b in data[i:i + 40]) + ',\n')
+        f.write('};\n')
+
+    f.write('/* the title screen (gen_rom.py title): %d rows of 320 pixels; %d foreground colours */\n'
+            % (TT_ROWS, len(colours)))
+    f.write('const unsigned short g_title_rows = %d;\n' % TT_ROWS)
+    arr('g_title_low', low)
+    arr('g_title_high', high)
+    arr('g_title_flow', flow)
+    arr('g_title_fhigh', fhigh)
+    arr('g_title_mask', mask)
+    # the foreground's groups of rows (runs of rows with art): the first is the logo, the last the
+    # portrait with the copyright line; the engine puts the first at the top of its screen and the
+    # last at the bottom (src/titleart.c; the user, 2026-12-01)
+    used = [any(mask[a * 40:a * 40 + 40]) for a in range(TT_ROWS)]
+    runs, a = [], 0
+    while a < TT_ROWS:
+        if used[a]:
+            b = a
+            while b + 1 < TT_ROWS and used[b + 1]:
+                b += 1
+            runs.append((a, b))
+            a = b
+        a += 1
+    if len(runs) < 2:
+        raise SystemExit('title: %d groups of rows' % len(runs))
+    # the last group is the portrait (BG2) and, right under it, the copyright line (BG3): apart, the
+    # engine leaves a gap between them (the user, 2026-12-01)
+    cp = [a for a in range(runs[-1][0], runs[-1][1] + 1) if a in rows3]
+    if not cp or cp[0] <= runs[-1][0] or cp[-1] != runs[-1][1] or cp != list(range(cp[0], cp[-1] + 1)):
+        raise SystemExit('title: the copyright line is not the last rows of the last group: %s in %s' % (cp[:1] + cp[-1:], runs[-1]))
+    f.write('const short g_title_top[2] = { %d, %d }, g_title_bot[2] = { %d, %d }, g_title_copy[2] = { %d, %d };   /* %s */\n'
+            % (runs[0] + (runs[-1][0], cp[0] - 1, cp[0], cp[-1]) + (runs,)))
+    f.write('const unsigned long g_title_pal[256] = {\n')
+    for i in range(0, 256, 8):
+        f.write('\t' + ', '.join('0x%06XUL' % c for c in pal[i:i + 8]) + ',\n')
+    f.write('};\n')
+
+
+def stage(r, sfs_path, out, intro_path=None):
     """the stage archive (tools/sfdata/stagepack.py's output) and the background's column offsets"""
     data = open(sfs_path, 'rb').read()
     ptrs = struct.unpack('<8H', r.d[0x0C15:0x0C15 + 16])         # bg2ptrs, $00:8C15
@@ -246,6 +543,17 @@ def stage(r, sfs_path, out):
         for i in range(0, len(data), 24):
             f.write('\t' + ','.join('%d' % b for b in data[i:i + 24]) + ',\n')
         f.write('};\nconst unsigned long g_stage_sfs_size = %d;\n' % len(data))
+        if intro_path:
+            # the intro's map (SF/MAPS/INTRO.ASM, $0D:F796: src/game/game.c opening_start)
+            idata = open(intro_path, 'rb').read()
+            f.write('const unsigned char g_intro_sfs[%d] = {\n' % len(idata))
+            for i in range(0, len(idata), 24):
+                f.write('\t' + ','.join('%d' % b for b in idata[i:i + 24]) + ',\n')
+            f.write('};\nconst unsigned long g_intro_sfs_size = %d;\n' % len(idata))
+            introbg(r, f)
+            introtext(r, f)
+            introshapes(r, f)
+            title(r, f)
         f.write('/* calcbg2voffsets (retail $02:DB5A): the per-column offsets by the roll (bg2ptrs $00:8C15) */\n')
         f.write('const short g_bg2tab[8][32] = {\n%s};\n'
                 % ''.join('\t{ %s },\n' % ', '.join(map(str, t)) for t in tabs))
