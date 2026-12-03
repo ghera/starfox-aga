@@ -3,14 +3,14 @@
 A work-in-progress fan port of the SNES Star Fox to the Amiga 1200 AGA, written
 from scratch in C and 68k assembly, with no Super FX.
 
-**Version 0.3.611**
+**Version 0.4.625**
 
 ### Status
 
 - **Level 1 playable**: Corneria, from the launch to the boss and the course clear.
 - **Sound effects, but no music** (yet!). The player is already in place (ptplayer) and tested
   with a generic 4-channel MOD: all it needs is a 4- or (preferably) 3-channel MOD of the Corneria
-  theme (more than 500 KB of chip RAM still free).
+  theme (about 900 KB of chip RAM still free).
   If you make MODs, help is much appreciated :)
 
 This repository holds the distribution only: when the project is complete, all of its source
@@ -21,7 +21,7 @@ code will be released too.
 | | |
 |---|---|
 | `StarFoxAGA/` | the game: copy it to your hard disk |
-| `extractor/` | makes `StarFoxAGA/starfox.dat` from your ROM |
+| `extractor/` | makes `StarFoxAGA/starfox.dat` and `StarFoxAGA/intro.dat` from your ROM |
 | `CHANGELOG.md` | what changed in each version |
 | `README.md` | this file |
 
@@ -29,7 +29,7 @@ code will be released too.
 
 - Amiga 1200 (AGA), 68020 or better, Kickstart 3.1, 4 MB of Fast RAM, a hard disk. Tested in
   WinUAE (cycle-exact); real hardware still to be confirmed.
-- At least 1.8 MB of chip RAM free when the game starts (1.65 MB with the `INTRO` tooltype off;
+- At least 1.25 MB of chip RAM free when the game starts (1.1 MB with the `INTRO` tooltype off;
   without music). A Workbench in many
   colours, with a backdrop picture or many windows open, can leave too little: the game then runs
   without sound effects (the report says so). Close windows, use fewer colours, or set the
@@ -46,8 +46,9 @@ python3 extractor/extract.py starfox.sfc StarFoxAGA/starfox.dat
 ```
 
 It takes a few seconds, checks that the ROM is the right one (Star Fox USA, with or without a copier
-header) and sends nothing anywhere. Then copy the `StarFoxAGA` drawer, with `starfox.dat` in it, to
-the Amiga's hard disk.
+header) and sends nothing anywhere. It writes `starfox.dat` and, next to it, `intro.dat` (the space
+intro and the title screen). Then copy the `StarFoxAGA` drawer, with both files in it, to the
+Amiga's hard disk.
 
 ## How to use
 
@@ -103,7 +104,8 @@ P) Play   B) Benchmark   Esc) Quit
 The game can also be started directly, the tooltypes' words as options: `starfox HELP` lists
 them, for example `starfox SNESVIEW SIMPLESHADOWS`.
 
-It needs `starfox.dat` next to it; `sfx.dat` (the sound effects) is optional.
+It needs `starfox.dat` next to it; `intro.dat` (the intro and the title, without it the game starts
+straight away) and `sfx.dat` (the sound effects) are optional.
 
 The benchmark flies a fixed route from the launch tunnel to mid-course (about 65 s), then prints the
 report: frames, average fps, 1% and 0.1% lows, polygons per second. In Play, Esc returns to the
@@ -150,22 +152,22 @@ WinUAE cycle-exact, NTSC, 4 MB of Fast RAM.
 A1200, 68020 14 MHz, `SNESVIEW SIMPLESHADOWS`:
 
 ```
-  1259 frames in 65.14 s
-  average    19.33 fps  (51.71 ms)
-  1% low     8.95 fps  (111.60 ms)
+  1204 frames in 65.13 s
+  average    18.50 fps  (54.05 ms)
+  1% low     8.76 fps  (114.11 ms)
   0.1% low   7.49 fps  (133.46 ms)
-  polygons/s  average 1307, best second 2834
-  polygons/frame  average 67, max 279
+  polygons/s  average 1249, best second 2684
+  polygons/frame  average 67, max 271
 ```
 
 Blizzard 1230, 68030 50 MHz, maximum settings:
 
 ```
-  1687 frames in 65.11 s
-  average    25.94 fps  (38.53 ms)
-  1% low     14.98 fps  (66.73 ms)
-  0.1% low   14.98 fps  (66.73 ms)
-  polygons/s  average 2285, best second 4711
+  1616 frames in 65.11 s
+  average    24.87 fps  (40.20 ms)
+  1% low     14.80 fps  (67.56 ms)
+  0.1% low   13.32 fps  (75.07 ms)
+  polygons/s  average 2189, best second 4647
   polygons/frame  average 88, max 305
 ```
 

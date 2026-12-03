@@ -3,6 +3,7 @@
 
 # Data made from the player's own ROM: never published
 starfox.dat
+intro.dat
 *.sfc
 *.smc
 *.SFC

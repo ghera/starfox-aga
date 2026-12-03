@@ -2,6 +2,29 @@
 
 Every distributed version, newest first: what changed in the engine and in the game (`tools/dist/make-dist.sh` copies this file into the distribution).
 
+## 0.4.625 (2026-12-03)
+
+Since 0.3.611.
+
+### Graphics
+
+- The Arwing's fins no longer jump in front of or behind its wings as it rolls. The original has
+  the same flaw; the parts of a model the game cannot order are now sorted by depth.
+
+### Memory
+
+- The game needs 1.25 MB of chip RAM free (1.1 MB without the intro), down from 1.8 MB: the sky
+  and its cloud strip take far less chip RAM, the Copper lists only what they use. That leaves
+  room for music.
+- The intro and the title screen have their own data file, `intro.dat`, made by the extractor next
+  to `starfox.dat`: loaded only when the intro plays, freed with the intro's pictures when the
+  game starts. Without it the game starts straight away.
+
+### Speed
+
+- About 2% slower on the benchmark (A1200 with fast RAM, in WinUAE): the depth sorting of the
+  fins and the cloud strip drawn from fewer copies.
+
 ## 0.3.611 (2026-12-02)
 
 Since 0.3.609.
