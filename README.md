@@ -103,7 +103,7 @@ P) Play   B) Benchmark   Esc) Quit
 - It starts with every setting at maximum and the machine's video standard.
 
 The game can also be started directly, the tooltypes' words as options: `starfox HELP` lists
-them, for example `starfox SNESVIEW SIMPLESHADOWS`.
+them, for example `starfox SNESVIEW SIMPLESHADOWS 12BITBARS` (the light settings of an A1200).
 
 It needs `starfox.dat` next to it; `intro.dat` (the intro and the title, without it the game starts
 straight away) and `sfx.dat` (the sound effects) are optional.
@@ -150,7 +150,7 @@ WASD + N, M + Return + R-Shift + R-Alt; Space between the two.
 
 WinUAE cycle-exact, NTSC, 4 MB of Fast RAM.
 
-A1200, 68020 14 MHz, `SNESVIEW SIMPLESHADOWS`:
+A1200, 68020 14 MHz, `SNESVIEW SIMPLESHADOWS 12BITBARS`:
 
 ```
   1145 frames in 65.14 s
