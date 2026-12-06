@@ -90,15 +90,18 @@ current one):
 ```
 Graphics
   Size     1) SNES     2) [Full]
-  Shadows  3) None     4) Simple   5) [Full]
-  Debris   6) Off      7) [On]
-  Video    8) [NTSC]   9) PAL
+  Shadows  3) Simple   4) [Full]
+  Bars     5) 12-bit   6) [24-bit]
+  Debris   7) Off      8) [On]
+  Video    9) [NTSC]   0) PAL
 
 P) Play   B) Benchmark   Esc) Quit
 ```
 
 - Size SNES: the 3D in the SNES's 224 x 192 area; Full: the whole screen.
 - Shadows Simple: an ellipse under each object; Full: the game's own.
+- Bars 12-bit: the sky as 12-bit Copper bars, faster in the explosions on an A1200; 24-bit: the
+  24-bit sky.
 - Debris Off: a destroyed object shows only its explosion, no flying polygons.
 - It starts with every setting at maximum and the machine's video standard.
 
