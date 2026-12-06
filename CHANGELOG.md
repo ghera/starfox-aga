@@ -2,6 +2,70 @@
 
 Every distributed version, newest first: what changed in the engine and in the game (`tools/dist/make-dist.sh` copies this file into the distribution).
 
+## 0.5.679 (2026-12-06)
+
+Since 0.5.652.
+
+### Sound
+
+- The music is included: the songs play through Light Speed Player from the `music` drawer
+  (`.lsmusic` + `.lsbank`, a pair per song), replacing the ProTracker modules.
+- The objects' continuous sounds, as the original plays them: the approaching ships, the plasma
+  shots and the homing missiles, each louder as it gets closer, the nearest one at a time.
+- The boss's hovering sound plays, and is cut by the sounds that cut it in the original.
+- When all four effect voices are busy, a new effect takes the voice of an older one the original
+  could not have been playing alongside it, instead of being dropped.
+
+### Game
+
+- Corneria's background scrolls sideways with the player's position, as in the original (it
+  followed the camera).
+- The towers die as in the original, in a column of explosions.
+- The intro runs at the game's speed on a fast machine (it imitated the original's slowdowns).
+- The summary printed when you quit counts the effects (played, dropped, cut) and the continuous
+  sounds.
+
+## 0.5.652 (2026-12-05)
+
+Since 0.5.640.
+
+### Game
+
+- The summary printed when you quit lists the controller first, then the music, the sound effects
+  and the memory. The memory line shows chip and fast RAM without a total, and splits the
+  program's own share into the engine and the data files (it read "program" before, though most
+  of it is the space for `starfox.dat` and `sfx.dat`).
+
+## 0.5.640 (2026-12-04)
+
+Since 0.4.625.
+
+### Sound
+
+- The sound effects are mixed onto one Paula channel (Audio Mixer 3.7), leaving the other three
+  free for music.
+- The boost, the brake and the fly-bys use the level's own versions of their sounds.
+- The game can play 3-channel ProTracker modules from a `music` drawer next to it, one per song,
+  started and stopped at the points where the original changes its music. No modules are included.
+
+### Graphics
+
+- The intro's far ships no longer vanish for half a second while a ship explodes: up to 32 objects
+  are drawn per frame (24 before).
+- The Arwing on the title screen shows its animated colours.
+
+### Options
+
+- `12BITBARS`: the sky as 12-bit Copper bars, lighter on the CPU (one of the light settings).
+- `NOSHADOWS` removed: shadows are `SIMPLESHADOWS` or the game's own.
+- `SHIELD1` (testing): the shield held at 1, so the first hit is fatal.
+
+### Speed
+
+- Benchmark (WinUAE, NTSC, 4 MB of fast RAM): A1200 with the light settings, which now include
+  `12BITBARS`, 17.68 fps against 0.4's 18.50 (1% low 7.57 against 8.76); Blizzard 1230 at maximum
+  settings, 24.76 against 24.87. The causes were not measured separately.
+
 ## 0.4.625 (2026-12-03)
 
 Since 0.3.611.

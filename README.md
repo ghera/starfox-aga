@@ -3,15 +3,15 @@
 A work-in-progress fan port of the SNES Star Fox to the Amiga 1200 AGA, written
 from scratch in C and 68k assembly, with no Super FX.
 
-**Version 0.4.625**
+**Version 0.5.679**
 
 ### Status
 
 - **Level 1 playable**: Corneria, from the launch to the boss and the course clear.
-- **Sound effects, but no music** (yet!). The player is already in place (ptplayer) and tested
-  with a generic 4-channel MOD: all it needs is a 4- or (preferably) 3-channel MOD of the Corneria
-  theme (about 900 KB of chip RAM still free).
-  If you make MODs, help is much appreciated :)
+- **Music and sound effects**: the songs of the intro, the title, the launch, Corneria, its boss
+  and the course clear, converted from the original's and played by Light Speed Player on three
+  channels; the effects are mixed onto the fourth by the Audio Mixer. The songs are in
+  `StarFoxAGA/music/`: without them the game plays with no music, the effects still on.
 
 This repository holds the distribution only: when the project is complete, all of its source
 code will be released too.
@@ -22,6 +22,7 @@ code will be released too.
 |---|---|
 | `StarFoxAGA/` | the game: copy it to your hard disk |
 | `extractor/` | makes `StarFoxAGA/starfox.dat` and `StarFoxAGA/intro.dat` from your ROM |
+| `LICENSE.md` | the game's licence (also in `StarFoxAGA/Licenses/`, with the MIT notices of the music and effects players) |
 | `CHANGELOG.md` | what changed in each version |
 | `README.md` | this file |
 
@@ -29,8 +30,8 @@ code will be released too.
 
 - Amiga 1200 (AGA), 68020 or better, Kickstart 3.1, 4 MB of Fast RAM, a hard disk. Tested in
   WinUAE (cycle-exact); real hardware still to be confirmed.
-- At least 1.25 MB of chip RAM free when the game starts (1.1 MB with the `INTRO` tooltype off;
-  without music). A Workbench in many
+- At least 1.25 MB of chip RAM free when the game starts (1.1 MB with the `INTRO` tooltype off),
+  plus up to 95 KB for the song playing. A Workbench in many
   colours, with a backdrop picture or many windows open, can leave too little: the game then runs
   without sound effects (the report says so). Close windows, use fewer colours, or set the
   `CLOSEWB` tooltype, which closes the Workbench while you play.
@@ -64,7 +65,7 @@ parentheses; remove the parentheses to turn one on.
 |---|---|
 | `SNESVIEW` | the 3D in the SNES's 224 x 192 area (default: the whole screen) |
 | `SIMPLESHADOWS` | an ellipse under each object instead of the game's own shadows |
-| `NOSHADOWS` | no shadows |
+| `12BITBARS` | the sky as 12-bit Copper bars instead of the 24-bit sky: faster in the explosions on an A1200 |
 | `NODEBRIS` | a destroyed object shows only its explosion, no flying polygons |
 | `NTSC` / `PAL` | 320x200 at 60 Hz / 320x256 at 50 Hz (default: the machine's) |
 | `BENCH` | the benchmark instead of the game |
@@ -152,23 +153,23 @@ WinUAE cycle-exact, NTSC, 4 MB of Fast RAM.
 A1200, 68020 14 MHz, `SNESVIEW SIMPLESHADOWS`:
 
 ```
-  1204 frames in 65.13 s
-  average    18.50 fps  (54.05 ms)
-  1% low     8.76 fps  (114.11 ms)
-  0.1% low   7.49 fps  (133.46 ms)
-  polygons/s  average 1249, best second 2684
-  polygons/frame  average 67, max 271
+  1145 frames in 65.14 s
+  average    17.57 fps  (56.88 ms)
+  1% low     7.65 fps  (130.62 ms)
+  0.1% low   6.30 fps  (158.48 ms)
+  polygons/s  average 1181, best second 2743
+  polygons/frame  average 67, max 278
 ```
 
 Blizzard 1230, 68030 50 MHz, maximum settings:
 
 ```
-  1616 frames in 65.11 s
-  average    24.87 fps  (40.20 ms)
-  1% low     14.80 fps  (67.56 ms)
-  0.1% low   13.32 fps  (75.07 ms)
-  polygons/s  average 2189, best second 4647
-  polygons/frame  average 88, max 305
+  1607 frames in 65.14 s
+  average    24.76 fps  (40.37 ms)
+  1% low     14.17 fps  (70.56 ms)
+  0.1% low   11.98 fps  (83.41 ms)
+  polygons/s  average 2183, best second 4672
+  polygons/frame  average 88, max 307
 ```
 
 ## Thanks
@@ -187,6 +188,21 @@ but they were essential throughout its development:
   works.
 
 Thank you to their authors.
+
+The game has two players built in, both under the MIT licence, whose notices are in
+`StarFoxAGA/Licenses/`: [**Light Speed Player**](https://github.com/arnaud-carre/LSPlayer) by Arnaud
+Carré (the music) and the [**Audio Mixer**](https://github.com/DutchRetroGuy/AmigaAudioMixer) by
+Jeroen Knoester (the sound effects).
+
+## Licence
+
+Star Fox AGA is free for non-commercial use under the
+[PolyForm Noncommercial License 1.0.0](LICENSE.md). Of the original game it contains only the
+sound effects and the songs, converted for the Amiga; the rest (models, the stage, palettes, the
+HUD, the radio messages) you make from your own ROM. Star Fox is a trademark of Nintendo; this is an unofficial fan
+project.
+
+Required Notice: Copyright (c) 2026 ghera
 
 ## Development
 
