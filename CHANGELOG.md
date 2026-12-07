@@ -2,6 +2,31 @@
 
 Every distributed version, newest first: what changed in the engine and in the game (`tools/dist/make-dist.sh` copies this file into the distribution).
 
+## 0.5.695 (2026-12-07)
+
+Since 0.5.679. Speed only: the picture is the same as before (checked frame by frame).
+
+### Speed
+
+- The boss's death runs faster: the explosion sprites are drawn up to a quarter faster (three
+  ways to convert a texture row, chosen by the sprite's size), the Nova Bomb disc's particles and
+  its plane cost less than half, and the game logic of those frames is about a quarter
+  lighter.
+- The Nova Bomb's frames with the 24-bit sky: the cut of the 3D out of the background reads only
+  the screen cells something was drawn in, also in the SNES-sized view, and the bomb's Copper list
+  and palette are only patched where they change.
+- The sky's Copper lists are rebuilt faster, the 12-bit bars' (`12BITBARS`) most of all: about
+  3.5 ms a frame less in flight. With the light settings the 12-bit bars are now within about 1% of
+  the 24-bit sky's speed.
+- The 12-bit bars use 31 KB less Chip RAM (their Copper lists sized on the longest one built).
+- The benchmark on an A1200 with Fast RAM and the light settings: 19.08 fps on average, 9.51 the
+  1% low (0.5.679: 17.57 and 7.65, without `NODEBRIS`).
+
+### Settings
+
+- The light settings, the fastest the minimum machine can run, add `NODEBRIS`: `SNESVIEW
+  SIMPLESHADOWS 12BITBARS NODEBRIS`.
+
 ## 0.5.679 (2026-12-06)
 
 Since 0.5.652.

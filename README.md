@@ -3,7 +3,7 @@
 A work-in-progress fan port of the SNES Star Fox to the Amiga 1200 AGA, written
 from scratch in C and 68k assembly, with no Super FX.
 
-**Version 0.5.679**
+**Version 0.5.695**
 
 ### Status
 
@@ -106,7 +106,7 @@ P) Play   B) Benchmark   Esc) Quit
 - It starts with every setting at maximum and the machine's video standard.
 
 The game can also be started directly, the tooltypes' words as options: `starfox HELP` lists
-them, for example `starfox SNESVIEW SIMPLESHADOWS 12BITBARS` (the light settings of an A1200).
+them, for example `starfox SNESVIEW SIMPLESHADOWS 12BITBARS NODEBRIS` (the light settings of an A1200).
 
 It needs `starfox.dat` next to it; `intro.dat` (the intro and the title, without it the game starts
 straight away) and `sfx.dat` (the sound effects) are optional.
@@ -153,26 +153,26 @@ WASD + N, M + Return + R-Shift + R-Alt; Space between the two.
 
 WinUAE cycle-exact, NTSC, 4 MB of Fast RAM.
 
-A1200, 68020 14 MHz, `SNESVIEW SIMPLESHADOWS 12BITBARS`:
+A1200, 68020 14 MHz, `SNESVIEW SIMPLESHADOWS 12BITBARS NODEBRIS`:
 
 ```
-  1145 frames in 65.14 s
-  average    17.57 fps  (56.88 ms)
-  1% low     7.65 fps  (130.62 ms)
-  0.1% low   6.30 fps  (158.48 ms)
-  polygons/s  average 1181, best second 2743
-  polygons/frame  average 67, max 278
+  1243 frames in 65.14 s
+  average    19.08 fps  (52.38 ms)
+  1% low     9.51 fps  (105.10 ms)
+  0.1% low   7.99 fps  (125.12 ms)
+  polygons/s  average 1280, best second 2724
+  polygons/frame  average 67, max 271
 ```
 
 Blizzard 1230, 68030 50 MHz, maximum settings:
 
 ```
-  1607 frames in 65.14 s
-  average    24.76 fps  (40.37 ms)
-  1% low     14.17 fps  (70.56 ms)
+  1629 frames in 65.14 s
+  average    25.07 fps  (39.87 ms)
+  1% low     14.58 fps  (68.56 ms)
   0.1% low   11.98 fps  (83.41 ms)
-  polygons/s  average 2183, best second 4672
-  polygons/frame  average 88, max 307
+  polygons/s  average 2213, best second 4715
+  polygons/frame  average 88, max 305
 ```
 
 ## Thanks
