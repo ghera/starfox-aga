@@ -223,8 +223,7 @@ but they were essential throughout its development:
 
 Thank you to their authors.
 
-The Corneria song was tracked for the Amiga by **DJ Metune**
-([his video](https://www.youtube.com/watch?v=as7BU0lpheA)), from Hajime Hirasawa's original music (1993). Thank you!
+Special thanks to **DJ Metune** for his outstanding ProTracker arrangement of Corneria! Check out his work [here](https://www.youtube.com/watch?v=as7BU0lpheA).
 
 The game has two players built in, both under the MIT licence, whose notices are in
 `StarFoxAGA/Licenses/`: [**Light Speed Player**](https://github.com/arnaud-carre/LSPlayer) by Arnaud
