@@ -43,6 +43,8 @@ NULLSHAPE = 0x00ACA1
 # Depth tables the game copies to M_DEPTHSTAB / M_DEPTHTABLE ($70:004E / $70:0050) on Corneria:
 # pointers measured on the original game by tools/oracle/depth_tables.py ($8B8A colours,
 # $8FB6 thresholds, bank 3). The 128 colour bytes and the 4 threshold bytes occur only there.
+# The other courses use other threshold pointers (measured on the original, docs/ROUTE-1-DATA.md:
+# $8FAA for 1-2, 1-3, 1-5 and 1-6, $8FB2 for 1-4): a course's own table is emitted for its part
 DEPTH_COLOURS = 0x038B8A    # 4 bands x 32 bytes
 DEPTH_THRESHOLDS = 0x038FB6  # 4 signed bytes, threshold = -byte * 256
 # Object palette of Corneria (16 BGR555 words): the 16 words of the palette the enhanced
@@ -70,9 +72,69 @@ B70C B84A B882 B8BF BABC BAD8 BB48 BB64 BB80 BB9C BD78 BE04 BE20 C22C C248 C264 
 C2F0 C3EC C408 C424 C478 C494 C53C C868 C92C C948 C964 D304 D320 D33C D374 D3AC D3E4 D41C D438 D454
 D470 D844 DC6C DD4C DD84 DDA0 E2C4 E388 E4D8 E6D0
 C4CC B1FD
+D924 DD14 DD30 E254 E270 AE99 E36C E660 B021
 C360 C37C C398 C3B4
 E5F0 E644 C8A0 E628 E60C B091 B0AD BCD0
 """
+
+# The data per course (AMIGA-PLAN.md 1-2, the user's decision of 2026-12-08: a shape used by more
+# than one course of the route is resident, one used by a single course goes in that course's
+# section). Course 1's own: the live shapes the Route 1 inventory (docs/ROUTE-1-DATA.md,
+# out/route1-inventory/shape-inventory.tsv, placement 1-1) gives to Corneria alone, 2026-12-12.
+# The live shapes it does not place (the intro's, the title's, nine never seen in its runs) and the
+# one it gives to 1-6 stay resident: the engine draws them today.
+COURSE1_SHAPES = [int(x, 16) for x in '''
+B70C B84A B882 BAD8 BB48 BB64 BB80 BB9C BD78 C22C C248 C264 C280 C29C C2B8 C2D4
+C2F0 C3EC C408 C424 C868 C948 C964 D304 D41C D438 D470 DC6C DD84 DDA0 E6D0'''.split()]
+
+# Remaining shared IDs from the Route 1 inventory. D2CC is nullPlayer (no geometry).
+# BF70, D748 and DD68 must survive replacement of the asteroid belt overlay.
+ROUTE1_SHARED = [int(x, 16) for x in '''
+AD65 B3A1 BCB4 BF70 BF8C C0F8 C328 C45C C504 C638 C7A4 CAEC D668 D748 D8B4 D908
+DA90 DCDC DD68 DF98 E778'''.split()]
+
+# Course 1-2's own shapes, including those found after the initial inventory.
+COURSE2_SHAPES = [int(x, 16) for x in '''
+AF5D AF79 AFCD B26D B601 B61D B643 BE3C BE58 BE74 C30C C344 C84C D940 E28C
+B005'''.split()]
+
+# the parts of the model library, in the order the engine numbers them: the resident tables first
+# (g_), then one part per course (its section of starfox.dat, loaded in the resident block's room
+# after it). Each course's part starts at the resident model count, so the engine reads it through
+# a ModelSet (src/models.h) exactly like course 1's.
+
+# Route 1's other courses' own shapes, same source (placement in out/route1-inventory/
+# shape-inventory.tsv): one part per course, its section of starfox.dat (sections 4 to 7,
+# tools/extract/extract.py's COURSES)
+COURSE3_SHAPES = [int(x, 16) for x in '''
+AE29 AFE9 BB10 BB2C BDE8 BFA8 BFC4 BFE0 C018 C034 C050 C0DC C130 C168 C1A0 C1D8 C4B0 C574 C590 C5AC C5C8 C5E4
+C600 C61C C6E0 C6FC C718 C7C0 C8BC C8D8 D198 D1B4 D1D0 D1EC D208 D224 D240 D2E8 D630 D6BC D95C D994
+D9B0 D9E8 DA04 DA3C DA74 DAAC DB1C DB70 DB8C DCC0 DDBC DDD8 DE2C E5D4'''.split()]
+
+COURSE4_SHAPES = [int(x, 16) for x in '''
+B411 B42D BBF0 BC0C BC44 C884 CC04 CC58 CD54 CDA8 CDC4 CE34 D400 DF28 E6EC E708 E740 E75C E794'''.split()]
+
+COURSE5_SHAPES = [int(x, 16) for x in '''
+B000 B4DA B80D BDCC DBC4 DE48 DE64 DE80 DE9C DEB8 DED4 DEF0 DF0C'''.split()]
+
+COURSE6_SHAPES = [int(x, 16) for x in '''
+AC4D AC85 B300 B449 B4FB B533 B54F B866 BC98 BCD0 C0A4 C0C0 C114 C14C C1BC C788 C7F8 C814 C830 D010
+D02C D048 D064 D0B8 D0D4 D0F0 D10C D128 D144 D160 D6A0 D828 D860 DBE0 DBFC E040'''.split()]
+
+# Shapes that must stay resident whatever the inventory says: the intro's and the title's, drawn
+# with no course section loaded (LIVE_SHAPES_TEXT's 2026-12-01 row). The inventory places the
+# title's Arwing BCD0 in course 1-6 as well, which is where it also appears in flight.
+RESIDENT_SHAPES = [int(x, 16) for x in '''
+E5F0 E644 C8A0 E628 E60C B091 B0AD BCD0'''.split()]
+
+# One entry per course: its symbol prefix, its own shapes and, when it is not Corneria's, the
+# address of its depth thresholds. The per-object depth offsets (1..4) are the same four rows for
+# every course (def_depthz_same in COLTABS.ASM, the rows before the first course's), so only the
+# thresholds are per course
+RESIDENT = 'g_'
+PARTS = [('g_c_', COURSE1_SHAPES, None), ('g_c2_', COURSE2_SHAPES, 0x038FAA),
+         ('g_c3_', COURSE3_SHAPES, 0x038FAA), ('g_c4_', COURSE4_SHAPES, 0x038FB2),
+         ('g_c5_', COURSE5_SHAPES, 0x038FAA), ('g_c6_', COURSE6_SHAPES, 0x038FAA)]
 
 # The last row of LIVE_SHAPES_TEXT (2026-12-01): the intro and the title (SF/MAPS/INTRO.ASM, TITLE.ASM):
 # the old-type Arwings E5F0, the carrier E644 with its parts C8A0 and E628, debris E60C, the explosion's
@@ -86,6 +148,13 @@ SIMPLE_SHADOW = 0.8   # the simple shadow's ellipse against the footprint's box
 # (texture $4006, 32x32, left-right symmetric) has one stray colour-9 texel at (5, 12) where its
 # mirror (26, 12) is colour 10: a dark dot on every crest, also in the original. (u, v, rom, new).
 FIX_TEXELS = {0x4006: [(5, 12, 9, 10)]}
+
+# --- intended vertex fixes (user's decision, 2026-12-14): the title's Arwing BCD0 has its wing roots
+# overlapping, so the wings seem to pass through each other as it turns, in the original too
+# (docs/MODEL-EDITING.md). The two root vertices moved in Blender (tools/model_edit, the edit
+# out/model-edit/arwing-edit-fixed.json of 2026-12-08). Only the positions: faces, normals, BSP,
+# visibility and shadows stay the ROM's. shape: (its vertex count, {vertex: (x, y, z)}).
+FIX_VERTS = {0xBCD0: (36, {20: (-10, 6, -7), 21: (10, 6, -7)})}
 
 
 class Rom:
@@ -456,13 +525,16 @@ def main():
         raise SystemExit(__doc__)
     rom = Rom(sys.argv[1])
     dec = Decoder(rom)
-    live = [int(x, 16) for x in LIVE_SHAPES_TEXT.split()]
+    live = [int(x, 16) for x in LIVE_SHAPES_TEXT.split()] + ROUTE1_SHARED
+    for _, shapes_of, _ in PARTS:           # a course's own shape is decoded like the live ones
+        live += [s for s in shapes_of if s not in live]
 
     # light vector of the neutral pose: identity matrix (32767) times 18917 in Q15, high byte
     light = ((18917 * 32767) >> 15 >> 8,) * 3
     thr = [-s8(rom.r8(DEPTH_THRESHOLDS + i)) * 256 for i in range(3)]
     # the per-object depth offsets 1..4 (al_depthoffset, MOBJ.MC: depthtables + (offset - 1) * 4;
-    # SF/ASM/COLTABS.ASM def_depthz_same 1..4, the rows before course 1's stage1 one)
+    # SF/ASM/COLTABS.ASM def_depthz_same 1..4, the four rows before the first course's), the same
+    # for every course: only the thresholds are per course (PARTS' address)
     thr_off = [[-s8(rom.r8(DEPTH_THRESHOLDS - 7 * 4 + r * 4 + i)) * 256 for i in range(3)] for r in range(4)]
     depth = [[rom.r8(DEPTH_COLOURS + b * 32 + i) for i in range(32)] for b in range(4)]
 
@@ -489,9 +561,35 @@ def main():
         add(k)
     retail = []
     for rs in live:
-        models = [add((rs, c, 0)) for c in (0, WHITE_C & 0xFFFF, RED_C & 0xFFFF, ID_1_C & 0xFFFF)]
+        # Whole sprites never use the white flash. For the two breakable rocks
+        # slot 1 holds the colour table selected by path $45A3 (play.c).
+        alt = 0x857F if rs in (0xAF5D, 0xAF79) else WHITE_C & 0xFFFF
+        models = [add((rs, c, 0)) for c in (0, alt, RED_C & 0xFFFF, ID_1_C & 0xFFFF)]
         retail.append((rs, models, add((rs, 0, 1))))
     retail.sort()
+    # the courses' shapes after every resident one (their models, then below their textures and
+    # animations): the resident tables end where each course's begin, the indices of a part local
+    part_of = {}                       # shape -> the prefix of its course's part
+    for pre, shapes_of, _ in PARTS:
+        for s in shapes_of:
+            if s in RESIDENT_SHAPES:   # the intro's and the title's draw it with no course loaded
+                continue
+            if part_of.setdefault(s, pre) != pre:
+                raise SystemExit('models_retail: shape %04X is in two courses' % s)
+    order = [i for i, k in enumerate(keys) if k[0] not in part_of]
+    pranges = {RESIDENT: (0, len(order))}
+    depth_base = {}                    # a course -> its depth thresholds' address, when its own
+    for pre, shapes_of, dbase in PARTS:
+        if dbase is not None:
+            depth_base[pre] = dbase
+        first = len(order)
+        order += [i for i, k in enumerate(keys) if part_of.get(k[0]) == pre]
+        pranges[pre] = (first, len(order))
+    remap = {o: i for i, o in enumerate(order)}
+    keys = [keys[i] for i in order]
+    retail = [(rs, [remap[x] if x >= 0 else -1 for x in mm], remap[sd] if sd >= 0 else -1) for rs, mm, sd in retail]
+    pre_order = [RESIDENT] + [pre for pre, _, _ in PARTS]
+    nres = pranges[RESIDENT][1]
 
     shapes = []
     for shape, ctab, shadow in keys:
@@ -544,49 +642,112 @@ def main():
         return find_tex(s, d)
 
     tex_list = []
+    # 2026-12-13: a course's textures and animations are numbered as the engine reads them (models.h
+    # ms_tex / ms_anim_col): the resident ones, then those of the course loaded, from the resident
+    # count. Before, the numbers ran on across the courses' parts, right only for the first course:
+    # course 1-2's cockpit-pose ship ($D748) asked for textures 37 and 38 of a set of 31 + 7, its
+    # instrument panel drawn wrong or not at all. A part shares only the resident entries; one
+    # another part also uses is its own copy.
+    cur = {'t0': 0, 'a0': 0, 'rt': None, 'ra': None}   # the part's first entries; the resident counts
 
     def tex_index(t):
+        rt = cur['rt']
         for k, x in enumerate(tex_list):
-            if x.descriptor == t.descriptor:
-                return k
+            if (rt is None or k < rt or k >= cur['t0']) and x.descriptor == t.descriptor:
+                return k if rt is None or k < rt else rt + k - cur['t0']
         tex_list.append(t)
-        return len(tex_list) - 1
+        k = len(tex_list) - 1
+        return k if rt is None else rt + k - cur['t0']
 
     anims, anim_cols = [], []
+    anim_seen = {}   # a sequence of frames -> its anim index: the same colours share one entry
+    part_seen = {}   # the same within the current course's part
+
+    def anim_add(frames):
+        """the anim index (0-based) of these frames (lists of 8), shared when already emitted:
+        2026-12-12, 533 per-face entries were 19 sequences, 22 KB of g_anim_col -> 856 bytes; in a
+        course's part, from the resident count (tex_index)"""
+        key = tuple(tuple(c) for c in frames)
+        ra = cur['ra']
+        if key in anim_seen:
+            return anim_seen[key]
+        seen = anim_seen if ra is None else part_seen
+        if key not in seen:
+            seen[key] = len(anims) if ra is None else ra + len(anims) - cur['a0']
+            anims.append((len(frames), len(anim_cols)))
+            anim_cols.extend(list(c) for c in frames)
+        return seen[key]
+
     n = len(shapes)
     nf = [sum(1 for f in s.faces if drawn(f)) for s in shapes]
     nframes, nbsp, root, spr_anim = [0] * n, [0] * n, [-1] * n, [0] * n
-    for m, s in enumerate(shapes):
-        if keys[m][2]:
-            continue
-        nfr = len(s.materials[0]) if s.materials and s.materials[0] else 1
-        idx = []
-        for fr in range(nfr):
-            t = tex_for_colour(s, 0, fr)
-            if not t:
-                idx = []
-                break
-            idx.append(tex_index(t))
-        if not idx:
-            continue
-        spr_anim[m] = len(anims) + 1
-        anims.append((len(idx), len(anim_cols)))
-        for k in idx:
-            anim_cols.append([k] * 8)
+
+    def spr_part(lo, hi):
+        """the whole-sprite animations of the models lo..hi-1"""
+        for m in range(lo, hi):
+            s = shapes[m]
+            if keys[m][2]:
+                continue
+            nfr = len(s.materials[0]) if s.materials and s.materials[0] else 1
+            idx = []
+            for fr in range(nfr):
+                t = tex_for_colour(s, 0, fr)
+                if not t:
+                    idx = []
+                    break
+                idx.append(tex_index(t))
+            if not idx:
+                continue
+            spr_anim[m] = anim_add([[k] * 8 for k in idx]) + 1
+
+    part_end = {}   # a part's first model -> (textures, animations, animation rows) after it
+
+    def face_order():
+        """the models resident then each course's, each part's sprites first: every resident
+        texture and animation is numbered before a course's"""
+        for pre in pre_order:
+            lo, hi = pranges[pre]
+            if pre != RESIDENT:            # a course's part: its own numbering (tex_index)
+                if cur['rt'] is None:
+                    cur['rt'], cur['ra'] = len(tex_list), len(anims)
+                cur['t0'], cur['a0'] = len(tex_list), len(anims)
+                part_seen.clear()
+            spr_part(lo, hi)
+            for m in range(lo, hi):
+                yield m, shapes[m]
+            part_end[pre] = (len(tex_list), len(anims), len(anim_cols))
 
     out = []
     w = out.append
     w('/* generated by tools/sfdata/models_retail.py from the retail ROM — data derived from the ROM, not in the repo */\n')
     w('#include "scene.h"\n#include "models.h"\n\n')
 
+    # Variants often differ only in their colours. Intern each immutable
+    # array separately, keeping all model IDs and material indices intact.
+    # An overlay may point at resident arrays, never at another overlay.
+    owner = {m: pre for pre in pre_order for m in range(*pranges[pre])}
+    arrays = {}
+    refs = {}
+
+    def array(m, tag, ctype, parts):
+        body = ''.join(parts)
+        key = (tag, body)
+        name = arrays.get((RESIDENT, key)) or arrays.get((owner[m], key))
+        if name is None:
+            name = '%s_%d' % (tag, m)
+            arrays[owner[m], key] = name
+            w('static const %s %s[] = {%s };\n' % (ctype, name, body))
+        refs[m, tag] = name
+
     def square(m, s):
         h = s.header.size if s.header.size else 40
-        w('static const ModelVert tv_%d[] = {' % m)
-        w(' { %d, %d, 0 }, { %d, %d, 0 },' % (-h, -h, h, -h))
-        w(' { %d, %d, 0 }, { %d, %d, 0 } };' % (h, h, -h, h))
-        w('static const ModelFace tf_%d[] = { { 4, { 9, 9, 9, 9 }, { 9, 9, 9, 9 }, { 0, 1, 2, 3, }, -1, 0 } };\n' % m)
+        parts = []
+        parts.append(' { %d, %d, 0 }, { %d, %d, 0 },' % (-h, -h, h, -h))
+        parts.append(' { %d, %d, 0 }, { %d, %d, 0 },' % (h, h, -h, h))
+        array(m, 'tv', 'ModelVert', parts)
+        array(m, 'tf', 'ModelFace', [' { 4, { 9, 9, 9, 9 }, { 9, 9, 9, 9 }, { 0, 1, 2, 3, }, -1, 0 }'])
 
-    for m, s in enumerate(shapes):
+    for m, s in face_order():
         if nf[m] == 0:
             square(m, s)
             continue
@@ -625,18 +786,24 @@ def main():
             nbsp[m] = 0
             continue
         fix = 1 if keys[m][0] == FIX_SHAPE else 0   # also its shadow, like dump_objects
-        w('static const ModelVert tv_%d[] = {' % m)
-        for v in s.vertices:
-            w(' { %d, %d, %d },' % (v[0] + fix, v[1], v[2] + fix))
-        w(' };')
+        moved = {}
+        if keys[m][0] in FIX_VERTS:
+            count, moved = FIX_VERTS[keys[m][0]]
+            if len(s.vertices) != count:
+                sys.exit('shape %04X has %d vertices, FIX_VERTS expects %d' % (keys[m][0], len(s.vertices), count))
+        parts = []
+        for i, v in enumerate(s.vertices):
+            v = moved.get(i, v)
+            parts.append(' { %d, %d, %d },' % (v[0] + fix, v[1], v[2] + fix))
+        array(m, 'tv', 'ModelVert', parts)
         if len(s.frames) > 1 and all(len(fr) == len(s.vertices) for fr in s.frames):
-            w('static const ModelVert tvf_%d[] = {' % m)
+            parts = []
             for fr in s.frames:
                 for v in fr:
-                    w(' { %d, %d, %d },' % v)
-            w(' };')
+                    parts.append(' { %d, %d, %d },' % v)
+            array(m, 'tvf', 'ModelVert', parts)
             nframes[m] = len(s.frames)
-        w('static const ModelFace tf_%d[] = {' % m)
+        parts = []
 
         def face_cols(f, fr, band):
             col, tex = material(s, f, fr, band)
@@ -648,26 +815,26 @@ def main():
             return col[0] & 15, (col[1] if col[2] else col[0]) & 15
 
         for f in flist:
-            w(' { %d, { ' % len(f.verts))
+            parts.append(' { %d, { ' % len(f.verts))
             for band in range(4):
-                w('%d, ' % face_cols(f, 0, band)[0])
-            w('}, { ')
+                parts.append('%d, ' % face_cols(f, 0, band)[0])
+            parts.append('}, { ')
             for band in range(4):
-                w('%d, ' % face_cols(f, 0, band)[1])
-            w('}, { ')
+                parts.append('%d, ' % face_cols(f, 0, band)[1])
+            parts.append('}, { ')
             for v in f.verts[:8]:
-                w('%d, ' % v)
+                parts.append('%d, ' % v)
             vis = f.vis if 0 <= f.vis < len(s.visibilities) else -1
             anim = -1
             if not keys[m][2] and f.colour < len(s.materials) and s.materials[f.colour]:
                 cnt = len(s.materials[f.colour])
-                anim = len(anims)
-                anims.append((cnt, len(anim_cols)))
+                frames = []
                 for fr in range(cnt):
                     c = [0] * 8
                     for band in range(4):
                         c[band], c[4 + band] = face_cols(f, fr, band)
-                    anim_cols.append(c)
+                    frames.append(c)
+                anim = anim_add(frames)
             kind = 1 if (not f.sprite and len(f.verts) >= 3 and material(s, f, 0, 0)[1]) else 0
             # a lit face (models.h ModelFace.lit): a plain COLLITE material, shaded at run time by
             # the object's rotation; not the shadows, the sprites, the animated or textured ones
@@ -676,22 +843,28 @@ def main():
                 cw = s.colour_words[f.colour]
                 if (cw & 0xC000) == 0 and (cw >> 8) < 12:
                     lit = (cw >> 8) + 1
-            w('}, %d, %d, %d, { %d, %d, %d }, %d },' % (vis, anim + 1, kind, f.normal[0], f.normal[1], f.normal[2], lit))
-        w(' };')
-        w('static const ModelVis tvis_%d[] = {' % m)
+            parts.append('}, %d, %d, %d, { %d, %d, %d }, %d },' % (vis, anim + 1, kind, f.normal[0], f.normal[1], f.normal[2], lit))
+        array(m, 'tf', 'ModelFace', parts)
+        parts = []
         for v in s.visibilities:
-            w(' { %d, %d, %d },' % v)
+            # SHAPES2.ASM hyper_F declares a -Z normal, but its triple winds
+            # toward +Z. Match the normal in the projected-area test shared
+            # by the seven lines. Leave the actual endpoints untouched.
+            if keys[m][0] == 0xBF70:
+                v = (v[0], v[2], v[1])
+            parts.append(' { %d, %d, %d },' % v)
         if not s.visibilities:
-            w(' { 0, 0, 0 }')
-        w(' };')
+            parts.append(' { 0, 0, 0 }')
+        array(m, 'tvis', 'ModelVis', parts)
         if bsp:
-            w('static const ModelBsp tbsp_%d[] = {' % m)
+            parts = []
             for b in bsp:
-                w(' { %d, %d, %d, %d, %d },' % tuple(b))
-            w(' };static const ModelBatch tbat_%d[] = {' % m)
+                parts.append(' { %d, %d, %d, %d, %d },' % tuple(b))
+            array(m, 'tbsp', 'ModelBsp', parts)
+            parts = []
             for r0 in ranges:
-                w(' { %d, %d },' % r0)
-            w(' };')
+                parts.append(' { %d, %d },' % r0)
+            array(m, 'tbat', 'ModelBatch', parts)
         w('\n')
 
     # the simple shadows (the engine's SIMPLESHADOWS option, LIGHT): for each shadow model an
@@ -712,82 +885,157 @@ def main():
         hx, hz = max(hx, hz / 4.0, 1.0) * SIMPLE_SHADOW, max(hz, hx / 4.0, 1.0) * SIMPLE_SHADOW
         k = n + len(simple)
         simple[m] = k
-        w('static const ModelVert tv_%d[] = {' % k)
+        parts = []
+        owner[k] = owner[m]
         for i in range(8):
             a = math.pi * i / 4.0
-            w(' { %d, 0, %d },' % (int(round(cx + hx * math.cos(a))), int(round(cz + hz * math.sin(a)))))
-        w(' };static const ModelFace tf_%d[] = { { 8, { 9, 9, 9, 9 }, { 9, 9, 9, 9 }, { 0, 1, 2, 3, 4, 5, 6, 7, }, -1, 0 } };\n' % k)
-    w('const short g_shadow_simple[] = {')
-    for m in range(n):
-        w(' %d,' % simple.get(m, -1))
-    for m in simple:
-        w(' -1,')
-    w(' };\n\n')
+            parts.append(' { %d, 0, %d },' % (int(round(cx + hx * math.cos(a))), int(round(cz + hz * math.sin(a)))))
+        array(k, 'tv', 'ModelVert', parts)
+        array(k, 'tf', 'ModelFace', [' { 8, { 9, 9, 9, 9 }, { 9, 9, 9, 9 }, { 0, 1, 2, 3, 4, 5, 6, 7, }, -1, 0 }'])
+    # the final indices: resident models, their simple shadows, each course's models, theirs
+    sres = sorted(m for m in simple if m < nres)
+    nsr = len(sres)
 
-    w('const Model g_models[] = {')
-    for m, s in enumerate(shapes):
+    def part_shadows(pre):
+        lo, hi = pranges[pre]
+        return sorted(m for m in simple if lo <= m < hi)
+
+    def final(m, pre):
+        """the engine's index of a model of this part (the resident image first, then the part's
+        models and their simple shadows: a course's part starts at the resident model count)"""
+        if m < 0:
+            return m
+        if m < nres:                   # a resident model
+            return m
+        lo, hi = pranges[pre]
+        return nres + nsr + (m - lo)
+
+    fsimple = {m: nres + j for j, m in enumerate(sres)}
+    for pre, _, _ in PARTS:
+        lo, hi = pranges[pre]
+        simp = part_shadows(pre)
+        fsimple.update({m: nres + nsr + (hi - lo) + j for j, m in enumerate(simp)})
+
+    def model_row(m):
+        s = shapes[m]
         nv = 4 if nf[m] == 0 else len(s.vertices)
         sh = 0 if nf[m] == 0 else s.header.shift
-        w('  { tv_%d, %d, tf_%d, %d, %d, ' % (m, nv, m, nf[m] if nf[m] else 1, sh))
-        w('0, 0, ' if nf[m] == 0 else 'tvis_%d, %d, ' % (m, len(s.visibilities)))
+        w('  { %s, %d, %s, %d, %d, ' % (refs[m, 'tv'], nv, refs[m, 'tf'], nf[m] or 1, sh))
+        w('0, 0, ' if nf[m] == 0 else '%s, %d, ' % (refs[m, 'tvis'], len(s.visibilities)))
         if nbsp[m] > 0:
-            w('tbsp_%d, %d, %d, tbat_%d, ' % (m, nbsp[m], root[m], m))
+            w('%s, %d, %d, %s, ' % (refs[m, 'tbsp'], nbsp[m], root[m], refs[m, 'tbat']))
         else:
             w('0, 0, -1, 0, ')
         w('%d, %d, %d, %d, ' % (s.header.sort_z, s.header.size, s.header.shift, spr_anim[m]))
-        w('tvf_%d, %d },\n' % (m, nframes[m]) if nframes[m] > 1 else '0, 0 },\n')
-    for m in sorted(simple):
+        w('%s, %d },\n' % (refs[m, 'tvf'], nframes[m]) if nframes[m] > 1 else '0, 0 },\n')
+
+    def simple_row(m):
         s = shapes[m]
-        w('  { tv_%d, 8, tf_%d, 1, %d, 0, 0, 0, 0, -1, 0, %d, %d, %d, 0, 0, 0 },\n'
-          % (simple[m], simple[m], s.header.shift, s.header.sort_z, s.header.size, s.header.shift))
-    w('};\nconst int g_model_count = %d;\n' % (n + len(simple)))
-    w('const char *const g_model_names[] = {\n')
-    for s in shapes:
-        w('  "%s",\n' % s.name)
-    for m in sorted(simple):
-        w('  "%s_simple",\n' % shapes[m].name)
+        w('  { %s, 8, %s, 1, %d, 0, 0, 0, 0, -1, 0, %d, %d, %d, 0, 0, 0 },\n'
+          % (refs[simple[m], 'tv'], refs[simple[m], 'tf'], s.header.shift, s.header.sort_z, s.header.size, s.header.shift))
+
+    def retail_rows(rows, pre):
+        for rs, mm, sd in rows:
+            w(' { 0x%x, { %d, %d, %d, %d }, %d },' % ((rs,) + tuple(final(x, pre) for x in mm) + (final(sd, pre),)))
+        if not rows:
+            w(' { 0, { -1, -1, -1, -1 }, -1 }')
+
+    # resident: g_*; each course's own: g_c_*, g_c2_* (tools/extract/extract.py's sections)
+    for pre in pre_order:
+        lo, hi = pranges[pre]
+        simp = part_shadows(pre)
+        w('const short %sshadow_simple[] = {' % pre)
+        for m in range(lo, hi):
+            w(' %d,' % fsimple.get(m, -1))
+        for m in simp:
+            w(' -1,')
+        if hi == lo and not simp:
+            w(' -1')
+        w(' };\n\n')
+        w('const Model %smodels[] = {' % pre)
+        for m in range(lo, hi):
+            model_row(m)
+        for m in simp:
+            simple_row(m)
+        if hi == lo and not simp:
+            w('  { 0 }')
+        w('};\nconst int %smodel_count = %d;\n' % (pre, hi - lo + len(simp)))
+        w('const ModelRetail %smodel_retail[] = {' % pre)
+        rows = [r for r in retail if part_of.get(r[0], RESIDENT) == pre]
+        retail_rows(rows, pre)
+        w(' };\nconst int %smodel_retail_count = %d;\n' % (pre, len(rows)))
+        if pre in depth_base:          # its own depth thresholds (the offsets 1..4 are shared)
+            db = depth_base[pre]
+            c_thr = [-s8(rom.r8(db + i)) * 256 for i in range(3)]
+            w('const int %sdepth_thr[4] = { %d, %d, %d, 0 };\n' % ((pre,) + tuple(c_thr)))
+        w('\n')
+    w('const char *const g_model_names[] = {\n')   # every model, in the global order
+    for pre in pre_order:
+        lo, hi = pranges[pre]
+        for m in range(lo, hi):
+            w('  "%s",\n' % shapes[m].name)
+        for m in part_shadows(pre):
+            w('  "%s_simple",\n' % shapes[m].name)
     w('};\n\n')
-    w('const ModelRetail g_model_retail[] = {')
-    for rs, mm, sd in retail:
-        w(' { 0x%x, { %d, %d, %d, %d }, %d },' % (rs, mm[0], mm[1], mm[2], mm[3], sd))
-    w(' };\nconst int g_model_retail_count = %d;\n\n' % len(retail))
     # scene timeline: stubs (no longer used by the engine)
     w('const SceneObj g_scene[] = {\n  { 0 },\n};\nconst int g_scene_count = 0;\n')
     w('const short g_scene_cam[][9] = {\n  { 32767, 0, 0, 0, 32767, 0, 0, 0, 32767, },\n};\n'
       'const int g_scene_cam_count = 0;\n')
     w('const short g_scene_campos[][3] = {\n  { 0, 0, 0 },\n};\nconst int g_scene_campos_count = 0;\n')
     w('const int g_scene_tick_stride = 1;\n')
+    ntex_r, nanim_r, ncol_r = part_end[RESIDENT]   # the resident part's textures, animations, rows
+    part_rows = {}    # a part -> (its first texture, last, first animation, last, first frame row, last)
+    prev = (0, 0, 0)
+    for pre in pre_order:
+        cur = part_end[pre]
+        part_rows[pre] = (prev[0], cur[0], prev[1], cur[1], prev[2], cur[2])
+        prev = cur
+
+    def anim_rows(rows, base):
+        for c, f in rows:
+            w(' { %d, %d },' % (c, f - base))
+        if not rows:
+            w(' { 1, 0 }')
+
     w('const ModelAnim g_anim[] = {')
-    for a in anims:
-        w(' { %d, %d },' % a)
-    if not anims:
-        w(' { 1, 0 }')
+    anim_rows(anims[:nanim_r], 0)
+    for pre, _, _ in PARTS:          # its frames' first in its own animation rows table
+        w(' };\nconst ModelAnim %sanim[] = {' % pre)
+        _, _, a0, a1, c0, _ = part_rows[pre]
+        anim_rows(anims[a0:a1], c0)
     w(' };\nconst unsigned char g_shade[4][12][10] = {')
     for band in range(4):
         w(' {')
         for mat in range(12):
             w(' { %s },' % ', '.join(str(v) for v in dec.shade[band][mat]))
         w(' },')
-    w(' };\nconst ModelAnimCol g_anim_col[] = {')
-    for c in anim_cols:
-        w(' { { %d, %d, %d, %d }, { %d, %d, %d, %d } },' % tuple(c))
-    if not anim_cols:
-        w(' { { 0, 0, 0, 0 }, { 0, 0, 0, 0 } }')
-    w(' };\nconst int g_anim_count = %d;\n' % len(anims))
+    for pre in pre_order:
+        _, _, _, _, c0, c1 = part_rows[pre]
+        name = pre + 'anim_col'
+        rows = anim_cols[c0:c1]
+        w(' };\nconst ModelAnimCol %s[] = {' % name)
+        for c in rows:
+            w(' { { %d, %d, %d, %d }, { %d, %d, %d, %d } },' % tuple(c))
+        if not rows:
+            w(' { { 0, 0, 0, 0 }, { 0, 0, 0, 0 } }')
+    w(' };\nconst int g_anim_count = %d;\n' % nanim_r)
     for k, t in enumerate(tex_list):
         w('static const unsigned char tx_%d[] = {' % k)
         w(''.join('%d,' % (v & 15) for v in t.texels))
         w(' };\n')
-    w('const ModelTex g_tex[] = {')
-    for k, t in enumerate(tex_list):
-        w('\n { %d, %d, { ' % (t.u_mask, t.v_mask))
-        w(''.join('%d, ' % c[0] for c in t.coords))
-        w('}, { ')
-        w(''.join('%d, ' % c[1] for c in t.coords))
-        w('}, tx_%d },' % k)
-    if not tex_list:
-        w(' { 0, 0, { 0 }, { 0 }, 0 }')
-    w(' };\nconst int g_tex_count = %d;\n' % len(tex_list))
+    for pre in pre_order:
+        t0, t1 = part_rows[pre][:2]
+        w('const ModelTex %stex[] = {' % pre)
+        for k in range(t0, t1):
+            t = tex_list[k]
+            w('\n { %d, %d, { ' % (t.u_mask, t.v_mask))
+            w(''.join('%d, ' % c[0] for c in t.coords))
+            w('}, { ')
+            w(''.join('%d, ' % c[1] for c in t.coords))
+            w('}, tx_%d },' % k)
+        if hi == lo:
+            w(' { 0, 0, { 0 }, { 0 }, 0 }')
+        w(' };\nconst int %stex_count = %d;\n' % (pre, t1 - t0))
     w('const unsigned char g_scene_gameframe[] = { 0, };\n')
     w('const int g_depth_thr[4] = { %d, %d, %d, 0 };\n' % tuple(thr))
     w('const int g_depth_off[4][4] = { %s };\n' % ', '.join('{ %d, %d, %d, 0 }' % tuple(r) for r in thr_off))
@@ -798,8 +1046,13 @@ def main():
         w(' 0x%xUL,' % ((ex[0] << 16) | (ex[1] << 8) | ex[2]))
     w(' };\n')
     open(sys.argv[2], 'w', newline='\n', encoding='utf-8').write(''.join(out))
-    print('wrote %s: %d models, %d retail shapes, %d animations, %d textures'
-          % (sys.argv[2], n, len(retail), len(anims), len(tex_list)))
+    print('wrote %s: %d models, %d retail shapes, %d animations, %d textures%s'
+          % (sys.argv[2], n, len(retail), len(anims), len(tex_list),
+             ''.join('; %s: %d models (%d shapes), %d animations, %d textures'
+                     % (pre, pranges[pre][1] - pranges[pre][0] + len(part_shadows(pre)),
+                        sum(1 for r in retail if part_of.get(r[0], RESIDENT) == pre),
+                        part_rows[pre][3] - part_rows[pre][2], part_rows[pre][1] - part_rows[pre][0])
+                     for pre, _, _ in PARTS)))
 
 
 if __name__ == '__main__':

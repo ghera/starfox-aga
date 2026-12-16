@@ -94,6 +94,7 @@ extern const char *const g_model_names[];
    the colour variants of the record's al_sflags ($1D, SF/MARIO dump_objects
    effective_colour_table): 0 its own colours, 1 the hit flash (WHITE_C), 2 the hit flash of a
    special object (RED_C), 3 a special object (ID_1_C); shadow: its shadow shape; -1 none.
+   Whole sprites AF5D and AF79 use slot 1 for the breakable rock's table $857F.
    Sorted by shape */
 typedef struct { unsigned short shape; short model[4]; short shadow; } ModelRetail;
 /* per model: its simple shadow (SIMPLESHADOWS: an octagon on the ground, models_retail.py), -1
@@ -101,5 +102,64 @@ typedef struct { unsigned short shape; short model[4]; short shadow; } ModelReta
 extern const short g_shadow_simple[];
 extern const ModelRetail g_model_retail[];
 extern const int g_model_retail_count;
+
+/* the course's own (2026-12-12): the same tables for the shapes only one course uses, in its
+   section of starfox.dat (tools/extract/extract.py COURSE_ROOTS). Their indices go on after the
+   resident ones: a model, texture or animation numbered past the resident count is the course's,
+   at that index less the count; an animation's first frame counts in g_c_anim_col. Other courses are declared in play.c */
+extern const Model g_c_models[];
+extern const int g_c_model_count;
+extern const short g_c_shadow_simple[];
+extern const ModelRetail g_c_model_retail[];
+extern const int g_c_model_retail_count;
+extern const ModelTex g_c_tex[];
+extern const int g_c_tex_count;
+extern const ModelAnim g_c_anim[];
+extern const ModelAnimCol g_c_anim_col[];
+
+/* The tables the engine draws from (2026-12-12, the data per course, AMIGA-PLAN.md 1-2): the
+   resident ones and the loaded course's, each in place in its section, nothing copied (the user,
+   2026-12-12: RAM as low as it goes). Built by ModelSetInit(); the engine reads models, textures
+   and animations only through it and the accessors below, so a course change is a new set and
+   RenderModelsInit() run again. Defined in src/game/play.c (every build links it) */
+typedef struct {
+	const Model *models; int nmodels;           /* resident: g_models, indices 0..nmodels-1 */
+	const Model *cmodels; int ncmodels;         /* the course's: indices nmodels.. */
+	const short *shadow_simple, *cshadow_simple;   /* per model: the simple shadow's index, -1 */
+	const ModelRetail *retail; int nretail;     /* sorted by shape, the resident shapes */
+	const ModelRetail *cretail; int ncretail;   /* the course's shapes */
+	const ModelTex *tex; int ntex;              /* resident textures, 0..ntex-1 */
+	const ModelTex *ctex; int nctex;            /* the course's, ntex.. */
+	const ModelAnim *anim; int nanim; const ModelAnimCol *anim_col;   /* resident: 0..nanim-1 */
+	const ModelAnim *canim; const ModelAnimCol *canim_col;            /* the course's: nanim.. */
+} ModelSet;
+extern ModelSet g_ms;
+void ModelSetInit(void);
+
+/* all the models, the textures */
+static inline int ms_nmodels(void) { return g_ms.nmodels + g_ms.ncmodels; }
+static inline int ms_ntex(void) { return g_ms.ntex + g_ms.nctex; }
+/* model i (0 <= i < ms_nmodels()) */
+static inline const Model *ms_model(int i) {
+	return i < g_ms.nmodels ? &g_ms.models[i] : &g_ms.cmodels[i - g_ms.nmodels];
+}
+/* model i's simple shadow, -1 none */
+static inline int ms_shadow_simple(int i) {
+	return i < g_ms.nmodels ? g_ms.shadow_simple[i] : g_ms.cshadow_simple[i - g_ms.nmodels];
+}
+/* texture t (0 <= t < ms_ntex()) */
+static inline const ModelTex *ms_tex(unsigned t) {
+	return t < (unsigned)g_ms.ntex ? &g_ms.tex[t] : &g_ms.ctex[t - (unsigned)g_ms.ntex];
+}
+/* frame fr of animation a (the 1-based index of ModelFace.anim and Model.sprtex): fr & (n - 1) */
+static inline const ModelAnimCol *ms_anim_col(int a, unsigned fr) {
+	const ModelAnim *an;
+	if (--a < g_ms.nanim) {
+		an = &g_ms.anim[a];
+		return &g_ms.anim_col[an->first + (fr & (unsigned)(an->n - 1))];
+	}
+	an = &g_ms.canim[a - g_ms.nanim];
+	return &g_ms.canim_col[an->first + (fr & (unsigned)(an->n - 1))];
+}
 
 #endif

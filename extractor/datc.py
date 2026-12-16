@@ -34,6 +34,15 @@ The file (all big endian):
   24  u32 CRC-32 of the image      28 u32 0
   32  the image; then the relocations, u32 offsets in the image of the 32-bit words that hold
       an offset in the image: the loader adds the block's address to each.
+
+With --section (or --course-root, --mapscreen-root), OUT.dat is an SFAR archive. The header is magic, u16 version (1),
+u16 section count, u32 layout hash. Each directory entry is four u32s: section ID
+(0 = resident, 1 = first course, 2 = the map screen), file offset, image size, relocation
+count. A section contains its image and relocation words. Relocation locations are local to
+the section. Pointer values are offsets in the runtime image, with the resident image first.
+Sections 1 and up are overlays (2026-12-12, the user: RAM as low as it goes): each starts where
+the resident image ends, one of them loaded at a time, the block sized for the largest. A
+section points only into itself and the resident image; what two of them use is resident.
 """
 import argparse
 import os
@@ -43,6 +52,21 @@ import sys
 import zlib
 
 FORMAT = 1
+ARCHIVE_FORMAT = 1
+
+
+def section_archive(sections, layout_hash):
+    """sections: (image, relocation offsets local to it), by section ID from 0"""
+    payloads = []
+    entries = []
+    file_offset = 12 + len(sections) * 16
+    for section, (image, offsets) in enumerate(sections):
+        payload = image + b''.join(struct.pack('>I', offset) for offset in offsets)
+        entries.append(struct.pack('>4I', section, file_offset, len(image), len(offsets)))
+        payloads.append(payload)
+        file_offset += len(payload)
+    return (struct.pack('>4sHHI', b'SFAR', ARCHIVE_FORMAT, len(entries), layout_hash)
+            + b''.join(entries) + b''.join(payloads))
 
 # ---------------------------------------------------------------- tokens
 
@@ -489,7 +513,15 @@ def main():
     ap.add_argument('--keep-c')
     ap.add_argument('--rom')
     ap.add_argument('--roots', help='the symbols the engine references: the others are left out')
-    ap.add_argument('--map', help='write the symbol table (name offset size) here')
+    ap.add_argument('--section', action='append', default=[],
+                    help='ID:sym,sym,... (repeatable): an overlay section\'s roots, by section ID '
+                         '(0 is the resident image). SFAR when any is given')
+    ap.add_argument('--course-root', action='append', default=[],
+                    help='public symbol placed in the course section of an SFAR archive')
+    ap.add_argument('--mapscreen-root', action='append', default=[],
+                    help='public symbol placed in the map screen\'s section (2) of an SFAR archive, '
+                    'an overlay of the course section')
+    ap.add_argument('--map', help='write the symbol table (name offset size [section]) here')
     ap.add_argument('files', nargs='+')
     a = ap.parse_args()
 
@@ -498,9 +530,20 @@ def main():
     syms, order, keep_text = {}, [], []
     for i, f in enumerate(a.files):
         parse_file(f, i, syms, order, set(a.keep), keep_text)
+    # the overlay sections' roots, by ID (an SFAR archive's sections 1 and up); a course's data is
+    # kept even where the engine does not name it yet (a course the engine has no code for)
+    overlays = {}
+    for spec in a.section:
+        sid, _, names = spec.partition(':')
+        overlays.setdefault(int(sid), set()).update(n for n in names.split(',') if n)
+    if a.course_root:
+        overlays.setdefault(1, set()).update(a.course_root)
+    if a.mapscreen_root:
+        overlays.setdefault(2, set()).update(a.mapscreen_root)
+    every = set().union(*overlays.values()) if overlays else set()
     gone = set(a.drop) | set(a.keep)
     if a.roots:     # what the engine references (src/Makefile: nm -u of its objects), as --gc-sections
-        want = set(open(a.roots).read().split())
+        want = set(open(a.roots).read().split()) | every
         unused = [syms[k].name for k in order if not syms[k].static and syms[k].name not in want]
         if unused:
             print('datc: not referenced by the engine, left out: ' + ' '.join(unused))
@@ -515,55 +558,114 @@ def main():
                 yield from refs(x, unit)
         elif v[0] == 'ref':
             yield resolve(v[1], unit, syms)
-    live, todo = set(), [k for k in order if not syms[k].static]
-    while todo:
-        k = todo.pop()
-        if k in live:
-            continue
-        live.add(k)
-        todo.extend(refs(syms[k].init, syms[k].unit))
+    def dependencies(todo):
+        reached = set()
+        while todo:
+            k = todo.pop()
+            if k in reached:
+                continue
+            reached.add(k)
+            todo.extend(refs(syms[k].init, syms[k].unit))
+        return reached
+
+    roots = [k for k in order if not syms[k].static]
+    live = dependencies(list(roots))
     order = [k for k in order if k in live]
 
-    img = Image()
-    for k in order:
-        s = syms[k]
-        s.off = img.place(max(s.t.align, 4 if s.t.size >= 4 else 1), s.t.size)
-    for k in order:
-        s = syms[k]
-        emit(img, s.off, s.t, s.init, s.unit, syms)
-    for off, data in img.strings:
-        so = img.place(1, len(data))
-        img.b[so:so + len(data)] = data
-        img.relocs.append((off, so, None))
-    while len(img.b) % 4:
-        img.b.append(0)
+    shared = live
+    members = {}
+    if overlays:
+        names = {syms[k].name for k in roots}
+        for sid, ns in overlays.items():
+            missing = ns - names
+            if missing:
+                ap.error('section %d roots absent from the data: %s' % (sid, ', '.join(sorted(missing))))
+        shared = dependencies([k for k in roots if syms[k].name not in every])
+        retained = every & {syms[k].name for k in shared if not syms[k].static}
+        if retained:
+            ap.error('resident symbols depend on section roots: ' + ', '.join(sorted(retained)))
+        for sid, ns in overlays.items():
+            members[sid] = dependencies([k for k in roots if syms[k].name in ns]) - shared
+        # what two overlays use is resident (one of them is loaded at a time)
+        for s1 in overlays:
+            for s2 in overlays:
+                if s1 < s2:
+                    both = members[s1] & members[s2]
+                    public = sorted(syms[k].name for k in both if not syms[k].static)
+                    if public:
+                        ap.error('sections %d and %d share public symbols: %s' % (s1, s2, ', '.join(public)))
+                    shared |= both
+        for sid in members:
+            members[sid] -= shared
+    sec_of = {k: next((sid for sid in members if k in members[sid]), 0) for k in order}
 
-    relocs = []
-    for off, target, add in img.relocs:
-        if isinstance(target, int):
-            to = target
-        else:
-            ts = syms[target]
-            if ts.off is None:
-                sys.exit('datc: %s points to %s, which is not in the file' % (off, ts.name))
-            to = ts.off
-            if add:
-                el = ts.t.elem.size if ts.t.kind == 'arr' else ts.t.size
-                to += add[1] * el
-        img.b[off:off + 4] = to.to_bytes(4, 'big')
-        relocs.append(off)
-    relocs.sort()
+    img = Image()
+    def place(keys):
+        for k in keys:
+            s = syms[k]
+            s.off = img.place(max(s.t.align, 4 if s.t.size >= 4 else 1), s.t.size)
+        for k in keys:
+            s = syms[k]
+            emit(img, s.off, s.t, s.init, s.unit, syms)
+        for off, data in img.strings:
+            so = img.place(1, len(data))
+            img.b[so:so + len(data)] = data
+            img.relocs.append((off, so, None))
+        img.strings.clear()
+        img.place(4, 0)
+
+    def write_pointers(sid):
+        """the pointers placed since the last call, written; their offsets, sorted. A section's
+        point only into itself or the resident image"""
+        out = []
+        for off, target, add in img.relocs:
+            if isinstance(target, int):
+                to = target
+            else:
+                ts = syms[target]
+                if ts.off is None:
+                    sys.exit('datc: %s points to %s, which is not in the file' % (off, ts.name))
+                if sec_of[target] not in (0, sid):
+                    sys.exit('datc: section %d points to %s, in section %d' % (sid, ts.name, sec_of[target]))
+                to = ts.off
+                if add:
+                    el = ts.t.elem.size if ts.t.kind == 'arr' else ts.t.size
+                    to += add[1] * el
+            img.b[off:off + 4] = to.to_bytes(4, 'big')
+            out.append(off)
+        img.relocs.clear()
+        return sorted(out)
+
+    place([k for k in order if sec_of[k] == 0])
+    shared_size = len(img.b)
+    relocs = write_pointers(0)
+    sections = [(bytes(img.b), relocs)]
+    for sid in sorted(members):
+        del img.b[shared_size:]
+        place([k for k in order if sec_of[k] == sid])
+        r = write_pointers(sid)
+        sections.append((bytes(img.b[shared_size:]), [x - shared_size for x in r]))
+        relocs = relocs + r
+    del img.b[shared_size:]
+    # the block: the resident image and room for the largest section after it
+    total = shared_size + max([len(s[0]) for s in sections[1:]] or [0])
 
     table = ''.join('%s %d %d\n' % (syms[k].name, syms[k].off, syms[k].t.size)
                     for k in order if not syms[k].static)
-    full = ''.join('%s%s %d %d\n' % ('%d:' % syms[k].unit if syms[k].static else '', syms[k].name,
-                                      syms[k].off, syms[k].t.size) for k in order)
-    lhash = zlib.crc32(table.encode()) & 0xFFFFFFFF
+    full = ''.join('%s%s %d %d%s\n' % ('%d:' % syms[k].unit if syms[k].static else '', syms[k].name,
+                                        syms[k].off, syms[k].t.size,
+                                        ' %d' % sec_of[k] if sec_of[k] else '') for k in order)
+    layout = table + ('resident %d\n' % shared_size if overlays else '')
+    layout += ''.join('section %d %d\n' % (sid, len(sections[sid][0])) for sid in sorted(members) if sid > 1)
+    lhash = zlib.crc32(layout.encode()) & 0xFFFFFFFF
     romcrc = zlib.crc32(open(a.rom, 'rb').read()) & 0xFFFFFFFF if a.rom else 0
     hdr = struct.pack('>4sHHIIIIII', b'SFDT', FORMAT, 0, lhash, len(img.b), len(relocs), romcrc,
                       zlib.crc32(bytes(img.b)) & 0xFFFFFFFF, 0)
     with open(a.out, 'wb') as f:
-        f.write(hdr + bytes(img.b) + b''.join(struct.pack('>I', r) for r in relocs))
+        if overlays:
+            f.write(section_archive(sections, lhash))
+        else:
+            f.write(hdr + bytes(img.b) + b''.join(struct.pack('>I', r) for r in relocs))
 
     seg = a.seg
     if a.offsets:   # a block allocated at run time: the code adds the offsets to its address
@@ -578,16 +680,36 @@ def main():
                     f.write('#define %s_OFF_%s %dUL\n' % (seg.upper(), s.name, s.off))
     with open(a.syms or os.devnull, 'w', newline='\n') as f:
         f.write('| generated by tools/dat/datc.py: the layout of %s (%d bytes, %d relocations)\n'
-                % (a.out.replace('\\', '/').split('/')[-1], len(img.b), len(relocs)))
-        f.write('\t.section .bss\n\t.balign 4\n\t.globl %s\n%s:\n\t.skip %d\n' % (seg, seg, len(img.b)))
+                % (a.out.replace('\\', '/').split('/')[-1], total, len(relocs)))
+        # Keep the SFDT file and its hash intact. In memory the leading
+        # sample array becomes a pointer to the active course's allocation.
+        pcm = 0
+        if seg == 'g_sfxdat':
+            entries = {syms[k].name: syms[k] for k in order}
+            if 'g_sfx_blob' in entries:
+                pcm = entries['g_sfx_rate'].off
+                if (entries['g_sfx_blob'].off or pcm % 4 or relocs or
+                        entries['g_sfx_tab'].t.size % 10 or pcm < 4):
+                    raise ValueError('unsupported sound bank layout')
+        shrink = pcm - 4 if pcm else 0
+        f.write('\t.section .bss\n\t.balign 4\n\t.globl %s\n%s:\n\t.skip %d\n' % (seg, seg, total - shrink))
         for k in order:
             s = syms[k]
             if not s.static:
-                f.write('\t.globl %s\n\t.set %s, %s+%d\n' % (s.name, s.name, seg, s.off))
+                off = s.off - shrink if s.off else 0
+                f.write('\t.globl %s\n\t.set %s, %s+%d\n' % (s.name, s.name, seg, off))
+        if pcm:
+            for name, value in [('pcm_size', pcm), ('rows', entries['g_sfx_tab'].t.size // 10)]:
+                f.write('\t.section .rodata\n\t.balign 2\n\t.globl g_sfx_%s\ng_sfx_%s:\n\t.long %d\n' %
+                        (name, name, value))
         # what the loader checks the file's header against (src/dat.c): words, not absolute
         # symbols (elf2hunk would relocate a reference to an absolute symbol)
         f.write('\t.section .rodata\n\t.balign 2\n\t.globl %s_hash\n\t.globl %s_size\n' % (seg, seg))
-        f.write('%s_hash:\n\t.long 0x%08X\n%s_size:\n\t.long %d\n' % (seg, lhash, seg, len(img.b)))
+        f.write('%s_hash:\n\t.long 0x%08X\n%s_size:\n\t.long %d\n' % (seg, lhash, seg, total))
+        if overlays:        # each section's size, by ID (src/dat.c)
+            f.write('\t.globl %s_sec_count\n%s_sec_count:\n\t.long %d\n' % (seg, seg, len(sections)))
+            f.write('\t.globl %s_sec_size\n%s_sec_size:\n%s'
+                    % (seg, seg, ''.join('\t.long %d\n' % len(s[0]) for s in sections)))
     if a.map:       # every symbol (statics as UNIT:name, UNIT = the file's position): datcheck.py
         open(a.map, 'w', newline='\n').write(full)
     if a.keep_c:
@@ -597,8 +719,9 @@ def main():
                 f.write('#include "%s"\n' % h.replace('\\', '/').split('/')[-1])
             for t in keep_text:
                 f.write(t + '\n')
-    print('%s: %d bytes, %d symbols, %d relocations, layout %08X'
-          % (a.out, len(img.b), sum(1 for k in order if not syms[k].static), len(relocs), lhash))
+    print('%s: %d bytes%s, %d symbols, %d relocations, layout %08X'
+          % (a.out, total, ' (sections %s)' % ', '.join(str(len(s[0])) for s in sections) if overlays else '',
+             sum(1 for k in order if not syms[k].static), len(relocs), lhash))
 
 
 if __name__ == '__main__':

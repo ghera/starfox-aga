@@ -3,6 +3,7 @@
 
   stagepack.py ROM pack BANK:ADDRESS OUT.sfs
   stagepack.py ROM check OUT.sfs MAP_TRACE.tsv OBJS.tsv [TICK]
+  stagepack.py ROM branches OUT.sfs MAP_TRACE.tsv [TICK]
 
 A per-stage archive holds everything the map logic needs on the Amiga, taken
 from the user's ROM on the PC (derived data: it goes in out/, never in the repo):
@@ -42,7 +43,8 @@ Format (big-endian, for the 68000):
   collision     u16 shapes, u16 boxes, u16 x4 ship shapes, then per shape u16 shape, s16 xmax,
                 s16 ymax, s16 zmax, s16 first box (-1 none), then per box s16 next (-1 end),
                 u8 frames, u8 rot | scale, s16 xoff, yoff, zoff, s16 xmax, ymax, zmax, u8 flagset,
-                u8 0 (18 bytes)
+                u8 0 (18 bytes). For 1-3..1-6, 'META' and one row per collision
+                shape in the same order: u16 size, u8 shift, u8 behaviour.
   paths         u16 ranges, for each u16 pc (offset from PATHS, as in the game), u16 length,
                 bytes: only the bytes reachable from the spawns of the stage
   node          u16 first event, u8 number of events, u8 type (0 END, 1 WAIT, 2 BRANCH,
@@ -63,6 +65,7 @@ _args = sys.argv[2:]
 sys.argv = [sys.argv[0], _rom]
 import mapc, pathc
 from colldata import CollData
+from course_shapes import course_shapes
 # shapes created by the ported code, not by the map: elaser2 and the Nova Bomb (src/game/shots.h),
 # the null shape, elaser2a (the enemies' lasers, src/game/strat.h)
 EXTRA_SHAPES = (0xB369, 0xAF41, 0xACA1, 0xB34D,
@@ -86,6 +89,12 @@ SITE_INLINE, SITE_RAM, SITE_MAPIF, SITE_CALL, SITE_INLINE1, SITE_PATH = range(6)
 
 def addr_of(p):
     return p // 0x8000, 0x8000 | (p & 0x7FFF)
+
+
+def trace_addr(ptr):
+    """Convert the trace's MAPBANK:MAPPTR to a LoROM address in the archive."""
+    bank, addr = ptr.split(':')
+    return int(bank, 16), int(addr, 16) | 0x8000
 
 
 # ---- map -> graph ---------------------------------------------------------------------------
@@ -130,12 +139,26 @@ def compile_graph(bank, addr, limit=8000):
                     if e not in targets:
                         targets.append(e)
                 if len(targets) > 1:
-                    s = site(SITE_INLINE, p, mapc.inline_reads(p))
-                    term = (BRANCH, s, node_for(fork(sim, targets[0])), node_for(fork(sim, targets[1])))
-                    if len(targets) > 2:
-                        raise RuntimeError('inline code with %d exits at %06X' % (len(targets), p))
+                    reads = mapc.inline_reads(p, q)
+                    # SFST branches are binary. A block with three or more exits tests
+                    # the non-fallthrough exits in ROM order. Further tests have the
+                    # address of their LDX #target / RTL, so the runtime can identify them.
+                    decisions = [site(SITE_INLINE, p, reads)]
+                    for target in targets[2:]:
+                        load = next(i for i in range(p + 1, q - 3)
+                                    if ROM[i] == 0xA2 and ROM[i+3] == 0x6B
+                                    and mapc.off(sim.bank, mapc.w(i+1)) == target)
+                        decisions.append(site(SITE_INLINE, load, reads))
+                    continuation = node_for(fork(sim, targets[0]))
+                    destinations = [node_for(fork(sim, target)) for target in targets[1:]]
+                    for idx in reversed(range(len(decisions))):
+                        term = (BRANCH, decisions[idx], continuation, destinations[idx])
+                        if idx:
+                            continuation = len(nodes)
+                            nodes.append(dict(start=addr_of(sites[decisions[idx]][1]),
+                                              events=[], term=term))
                 else:
-                    site(SITE_INLINE1, p, mapc.inline_reads(p))
+                    site(SITE_INLINE1, p, mapc.inline_reads(p, q))
                     events.append(('raw', 120, ROM[p + 1:q]))
                     sim.p = q
                 continue
@@ -147,11 +170,25 @@ def compile_graph(bank, addr, limit=8000):
                 continue
             if op == 44:
                 s = site(SITE_MAPIF, p, ['$%06X' % mapc.l(p + 1)])
-                term = (WAITUNTIL, s, node_for(fork(sim, mapc.off(sim.bank, mapc.w(p + 4) | 0x8000))))
+                jump = node_for(fork(sim, mapc.off(sim.bank, mapc.w(p + 4) | 0x8000)))
+                # MAP1_3A1/A2 poll entry and miss separately. Each failed
+                # mapif yields one unit before the following instruction.
+                if addr_of(p) in ((13, 0xABF8), (13, 0xABFE), (13, 0xAE58), (13, 0xAE5E),
+                                  (13, 0xD23F), (13, 0xD25D)):
+                    resume = node_for(fork(sim, p + 6))
+                    term = (BRANCH, s, len(nodes), jump)
+                    nodes.append(dict(start=addr_of(p), events=[], term=(WAIT, 1, resume)))
+                else:
+                    term = (WAITUNTIL, s, jump)
                 continue
             if op == 122:
                 site(SITE_CALL, p, ['%02X:%04X' % (ROM[p + 3], (mapc.w(p + 1) + 1) & 0xFFFF)])
-            if op not in CONTROL and op not in mapc.SPAWN_OPS and op not in mapc.MOD_OPS:
+            # Armada's map_farships macros place speed, depth and score records AFTER
+            # the spawn's wait. Keep them on the following node so they run at
+            # the measured tick. Same-node modifiers still belong to the spawn.
+            delayed = (bank == 0x0D and (addr | 0x8000) == 0xD1E9 and not spawned
+                       and op in (50, 54, 56, 62, 90, 132))
+            if delayed or (op not in CONTROL and op not in mapc.SPAWN_OPS and op not in mapc.MOD_OPS):
                 events.append(('raw', op, ROM[p + 1:p + mapc.OPS[op][1]]))
             # the node's spawn list stays the same from one record to the next: the records that
             # modify the last object created (mapsetpath, rotations, variables) arrive in a
@@ -229,6 +266,68 @@ def path_reach(starts):
 
 # ---- writing and reading ----------------------------------------------------------------------
 
+def istrat_path(strat):
+    """the path an initial strategy sets itself (s_set_path x, path: REP #$20, LDA #pc, STA $28,X at its
+    start), e.g. 1-2's break_meteor_istrat ($00:FAA5: path break2) and break_meteort_istrat ($00:FABA:
+    break1), SF/STRAT/D3STRATS.ASM; None if it does not start so"""
+    a = pathc.off(strat >> 16, strat & 0xFFFF)
+    b = ROM[a:a + 7]
+    if (strat & 0xFFFF) >= 0x8000 and b[0:3] == bytes((0xC2, 0x20, 0xA9)) and b[5:7] == bytes((0x95, 0x28)):
+        return b[3] | b[4] << 8
+    return None
+
+
+# the mother maps (SF/MAPS/MOTHERS.ASM, run by $03:FB7C for an object the map's mapmother made,
+# from its al_ptr: offsets from $05:8000): command byte (the offset in the jump table $03:FB9F),
+# u16 wait, then by command (the runner's handlers, read with dis65816.py): 0 motherobj (s16 x, y,
+# z, u16 shape, u24 strategy), 2 motherloop (u16 target, u8 count, u8 -), 4 motherend, 6 motherrnd
+# (u16 x, y, z ranges, shape, strategy), 8 mothergoto (u16 target), 10 motherwait, 12 mothercnt
+# (u16 shape), 14 motherjump (u16 value, u16 target, u8 test)
+MOTHER_SIZE = {0: 14, 2: 6, 4: 3, 6: 14, 8: 5, 10: 3, 12: 5, 14: 8}
+
+
+def mother_prog(x):
+    """the mother program at $05:8000 + x: (first offset, its bytes, the strategies it spawns)"""
+    rd = lambda q: ROM[5 * 0x8000 + q] | ROM[5 * 0x8000 + q + 1] << 8
+    seen, todo, lo, hi, strats = set(), [x], x, x, set()
+    while todo:
+        q = todo.pop()
+        while q not in seen:
+            seen.add(q)
+            c = ROM[5 * 0x8000 + q]
+            if c not in MOTHER_SIZE:
+                raise ValueError('mother command %d at $05:%04X' % (c, 0x8000 + q))
+            n = MOTHER_SIZE[c]
+            lo, hi = min(lo, q), max(hi, q + n)
+            if c in (0, 6):
+                a = 5 * 0x8000 + q
+                strats.add(ROM[a + 11] | ROM[a + 12] << 8 | ROM[a + 13] << 16)
+            if c == 4:
+                break
+            if c == 8:
+                q = rd(q + 3)
+                continue
+            if c == 2:
+                todo.append(rd(q + 3))
+            if c == 14:
+                todo.append(rd(q + 5))
+            q += n
+    return lo, ROM[5 * 0x8000 + lo:5 * 0x8000 + hi], strats
+
+
+def mother_mod(sp):
+    """a mapmother spawn's program as a record of its own (opcode 10: u16 start, u16 first offset,
+    the bytes; little-endian like the map's), None for the other spawns"""
+    if sp.get('op') != 'mapmother':
+        return None
+    x = mapc.w(sp['at'] + 14) & 0x7FFF
+    lo, prog, _ = mother_prog(x)
+    data = struct.pack('<HH', x, lo) + prog
+    if len(data) > 200:
+        raise ValueError('mother program at $05:%04X: %d bytes' % (0x8000 + x, len(data)))
+    return ('mapmother', data.hex())
+
+
 def pack(nodes, sites, path_starts):
     evs, node_recs = [], []
     for nd in nodes:
@@ -236,10 +335,13 @@ def pack(nodes, sites, path_starts):
         for e in nd['events']:
             if e[0] == 'spawn':
                 sp = e[1]
+                mm = mother_mod(sp)
+                if mm:
+                    sp = dict(sp, mods=[mm] + sp.get('mods', []))
                 mods = b''.join(struct.pack('>BB', mapc.OPS_BY_NAME[m[0]], len(bytes.fromhex(m[1]))) +
                                 bytes.fromhex(m[1]) for m in sp.get('mods', []))
                 pcs = [m[1] for m in sp.get('mods', []) if m[0] == 'mapsetpath']
-                pc = int(pcs[0][2:4] + pcs[0][0:2], 16) if pcs else 0xFFFF
+                pc = int(pcs[0][2:4] + pcs[0][0:2], 16) if pcs else (istrat_path(sp['strat']) or 0xFFFF)
                 body = struct.pack('>HBBBhhhHB', sp['shape'], sp['strat'] >> 16, (sp['strat'] >> 8) & 255,
                                    sp['strat'] & 255, sp['x'], sp['y'], sp['zrel'], pc,
                                    len(sp.get('mods', []))) + mods
@@ -272,11 +374,18 @@ def pack(nodes, sites, path_starts):
         site_recs.append(struct.pack('>BBHB', SITE_PATH, 0x04, pc, len(txt)) + txt)
     cd = CollData(ROM)
     ship = cd.ship()
-    for sh in sorted({e['shape'] for e in (unpack_spawns(evs))} | set(EXTRA_SHAPES) | set(ship)):
+    measured = course_shapes(nodes[0]['start'])
+    shapes = {e['shape'] for e in unpack_spawns(evs)} | set(EXTRA_SHAPES) | set(ship) | set(measured)
+    for sh in sorted(shapes):
         cd.shape(sh)
     coll = struct.pack('>HH4H', len(cd.shapes), len(cd.boxes), *ship) + b''.join(
         struct.pack('>Hhhhh', sh, *v) for sh, v in sorted(cd.shapes.items())) + b''.join(
         struct.pack('>hBBhhhhhhBB', b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], b[9], 0) for b in cd.boxes)
+    if measured:
+        # Header offsets as in logic_aux.py. The collision row already contains sh_zmax.
+        coll += b'META' + b''.join(
+            struct.pack('>HBB', struct.unpack_from('<H', ROM, (sh & 0x7fff) + 16)[0],
+                        ROM[(sh & 0x7fff) + 7], measured.get(sh, 0)) for sh in sorted(shapes))
     secs = [b''.join(node_recs), b''.join(evs), b''.join(addr_recs), b''.join(site_recs), paths, coll]
     hdr_len = 4 + 2 * 7 + 4 * 6
     offs, o = [], hdr_len
@@ -321,7 +430,63 @@ def unpack(data):
     for i in range(na):
         bk, ad, nd = struct.unpack('>BHH', data[o_addr + 5 * i:o_addr + 5 * i + 5])
         addrs[(bk, ad)] = nd
-    return dict(nodes=nodes, events=evs, addrs=addrs, path_base=base, paths=data[o_paths:o_paths + plen])
+    sites, p = [], o_sites
+    for _ in range(ns):
+        _, bank, addr, length = struct.unpack_from('>BBHB', data, p)
+        sites.append((bank, addr))
+        p += 5 + length
+    return dict(nodes=nodes, events=evs, addrs=addrs, sites=sites,
+                path_base=base, paths=data[o_paths:o_paths + plen])
+
+
+def read_trace(path):
+    with open(path) as trace:
+        next(trace)
+        for line in trace:
+            _, tick, ptr, cnt, lz, pz, *_ = line.split()
+            yield int(tick), ptr, int(cnt), int(lz), int(pz)
+
+
+def check_branches(arc, rows):
+    """Compare each observed transition from a branch to its next wait.
+
+    Start each check from the preceding snapshot so a wait or a missed decision
+    elsewhere in the recording cannot affect it.
+    """
+    nodes, addrs = arc['nodes'], arc['addrs']
+    matched = ambiguous = unmatched = 0
+    for before, after in zip(rows, rows[1:]):
+        _, ptr, cnt, lz, _ = before
+        tick, next_ptr, next_cnt, next_lz, _ = after
+        start = addrs.get(trace_addr(ptr))
+        dz = mapc.wrap16(next_lz - lz)
+        if start is None or abs(dz) > 2000 or cnt - dz >= 0 or nodes[start][2] != BRANCH:
+            continue
+        expected = addrs.get(trace_addr(next_ptr))
+        pending = [(start, (), frozenset())]
+        candidates = set()
+        while pending:
+            node, choices, visited = pending.pop()
+            if node in visited:
+                continue
+            _, _, kind, a, b, c = nodes[node]
+            if kind == WAIT and (a, b) == (next_cnt, expected):
+                candidates.add(choices)
+            elif kind == BRANCH:
+                pending.append((b, choices + ((a, 0),), visited | {node}))
+                pending.append((c, choices + ((a, 1),), visited | {node}))
+        if len(candidates) == 1:
+            matched += 1
+            choices = ', '.join('%02X:%04X=%d' % (*arc['sites'][site], choice)
+                                for site, choice in candidates.pop())
+            print(f'tick {tick}: {choices} -> {next_ptr} count {next_cnt}')
+        elif candidates:
+            ambiguous += 1
+            print(f'tick {tick}: {len(candidates)} paths to {next_ptr} count {next_cnt}')
+        else:
+            unmatched += 1
+            print(f'tick {tick}: no branch path to {next_ptr} count {next_cnt} from {ptr}')
+    print(f'branch transitions: {matched} unique, {ambiguous} ambiguous, {unmatched} unmatched')
 
 
 def replay(arc, rows, choices=None):
@@ -332,7 +497,7 @@ def replay(arc, rows, choices=None):
     choices = choices or {}
     nodes, evs = arc['nodes'], arc['events']
     t0, ptr0, cnt, lz, _ = rows[0]
-    cur = arc['addrs'][(int(ptr0[:2], 16), int(ptr0[3:], 16) | 0x8000)]
+    cur = arc['addrs'][trace_addr(ptr0)]
     spawns = []
 
     start_of = {nd: ad for ad, nd in arc['addrs'].items()}
@@ -363,7 +528,7 @@ def replay(arc, rows, choices=None):
                         tmp = []
                         w_, p_ = run(nxt, t, lzn, tmp, None)
                         st = start_of.get(p_) if p_ is not None else None
-                        if st is not None and ('%02X:%04X' % (st[0], st[1] & 0x7FFF), w_) == want:
+                        if st is not None and (st, w_) == want:
                             if nxt != order[0]:
                                 decisions.append((t, ix, nxt == c))
                             out.extend(tmp)
@@ -377,14 +542,14 @@ def replay(arc, rows, choices=None):
     prev_lz = lz
     for t, ptr, rcnt, lzn, _ in rows[1:]:
         if abs(mapc.wrap16(lzn - prev_lz)) > 2000:
-            pending = arc['addrs'][(int(ptr[:2], 16), int(ptr[3:], 16) | 0x8000)]
+            pending = arc['addrs'][trace_addr(ptr)]
             cnt, prev_lz, lz = rcnt, lzn, lzn
             continue
         prev_lz = lzn
         cnt -= mapc.wrap16(lzn - lz)
         lz = lzn
         while cnt < 0 and pending is not None:
-            wait, pending = run(pending, t, lzn, spawns, (ptr, rcnt))
+            wait, pending = run(pending, t, lzn, spawns, (trace_addr(ptr), rcnt))
             if wait is None:
                 break
             cnt = wait
@@ -405,6 +570,12 @@ if __name__ == '__main__':
                     for m in e[1].get('mods', []):
                         if m[0] == 'mapsetpath':
                             starts.add(int(m[1][2:4] + m[1][0:2], 16))
+                    if istrat_path(e[1]['strat']) is not None:
+                        starts.add(istrat_path(e[1]['strat']))
+                    if e[1].get('op') == 'mapmother':       # what its program spawns
+                        for st in mother_prog(mapc.w(e[1]['at'] + 14) & 0x7FFF)[2]:
+                            if istrat_path(st) is not None:
+                                starts.add(istrat_path(st))
         data, info = pack(nodes, sites, sorted(starts))
         open(_args[2], 'wb').write(data)
         print('%s: %d bytes; nodes %d, events %d, addresses %d, sites %d, paths %d bytes in %d ranges '
@@ -422,16 +593,25 @@ if __name__ == '__main__':
                 print('    %s %02X:%04X reads %s' % (['inline', 'RAM', 'mapif'][k], *addr_of(p), ' '.join(inf)))
         if info['unknown']:
             print('  undecoded path opcodes: %s' % sorted(info['unknown'])[:10])
+    elif cmd == 'branches':
+        arc = unpack(open(_args[1], 'rb').read())
+        first_tick = int(_args[3]) if len(_args) > 3 else 0
+        check_branches(arc, [r for r in read_trace(_args[2]) if r[0] >= first_tick])
     elif cmd == 'check':
         arc = unpack(open(_args[1], 'rb').read())
         trace_tsv, objs_tsv = _args[2], _args[3]
         tick = int(_args[4]) if len(_args) > 4 else None
         with contextlib.redirect_stdout(io.StringIO()):
             ref = mapc.compare(trace_tsv, objs_tsv, tick)
-        rows = [l.rstrip('\n').split('\t') for l in open(trace_tsv)][1:]
-        rows = [(int(r[1]), r[2], int(r[3]), int(r[4]), int(r[5])) for r in rows]
+        rows = list(read_trace(trace_tsv))
         start = next(i for i, r in enumerate(rows) if r[1].startswith('0D:') and (tick is None or r[0] >= tick))
-        got = replay(arc, rows[start:])
+        rows = rows[start:]
+        missing = [(t, ptr) for t, ptr, *_ in rows if trace_addr(ptr) not in arc['addrs']]
+        print('trace pointers in archive: %d of %d (from tick %d)' %
+              (len(rows) - len(missing), len(rows), rows[0][0]))
+        if missing:
+            print('  first missing pointer: tick %d %s' % missing[0])
+        got = replay(arc, rows)
         key = lambda s: (s['tick'], s['shape'], s['x'], s['y'], s['z'])
         a, b = sorted(map(key, ref)), sorted(map(key, got))
         print('spawns from the map simulator %d, from the archive %d: %s' % (

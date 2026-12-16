@@ -3,15 +3,16 @@
 A work-in-progress fan port of the SNES Star Fox to the Amiga 1200 AGA, written
 from scratch in C and 68k assembly, with no Super FX.
 
-**Version 0.5.695**
+**Version 0.7.1174**
 
 ### Status
 
-- **Level 1 playable**: Corneria, from the launch to the boss and the course clear.
-- **Music and sound effects**: the songs of the intro, the title, the launch, Corneria, its boss
-  and the course clear, converted from the original's and played by Light Speed Player on three
-  channels; the effects are mixed onto the fourth by the Audio Mixer. The songs are in
-  `StarFoxAGA/music/`: without them the game plays with no music, the effects still on.
+- **Three playable stages on Route 1**. Fly through Corneria, Asteroids and Space
+  Armada, including their bosses and stage results. The playable route ends
+  after Space Armada. Black Hole is reserved for a later release.
+- **Music and sound effects**. Light Speed Player plays the music on three
+  channels. Audio Mixer shares the fourth channel among sound effects.
+  If you remove the songs from `StarFoxAGA/music/`, the effects still play.
 
 This repository holds the distribution only: when the project is complete, all of its source
 code will be released too.
@@ -30,7 +31,7 @@ code will be released too.
 
 - Amiga 1200 (AGA), 68020 or better, Kickstart 3.1, 4 MB of Fast RAM, a hard disk. Tested in
   WinUAE (cycle-exact); real hardware still to be confirmed.
-- At least 1.25 MB of chip RAM free when the game starts (1.1 MB with the `INTRO` tooltype off),
+- At least 1.25 MB of chip RAM free when the game starts,
   plus up to 95 KB for the song playing. A Workbench in many
   colours, with a backdrop picture or many windows open, can leave too little: the game then runs
   without sound effects (the report says so). Close windows, use fewer colours, or set the
@@ -58,14 +59,15 @@ There are two ways to start it.
 ### From the Workbench
 
 Open the `StarFoxAGA` drawer and double-click the `starfox` icon. The options are the icon's
-tooltypes (select the icon, then Icons > Information...): it comes with all of them off, in
-parentheses; remove the parentheses to turn one on.
+tooltypes (select the icon, then Icons > Information...). Only `CLOSEWB` is active
+initially. Remove the parentheses around a tooltype to activate it.
 
 | Tooltype | |
 |---|---|
 | `SNESVIEW` | the 3D in the SNES's 224 x 192 area (default: the whole screen) |
 | `SIMPLESHADOWS` | an ellipse under each object instead of the game's own shadows |
 | `12BITBARS` | the sky as 12-bit Copper bars instead of the 24-bit sky: faster in the explosions on an A1200 |
+| `NOSUBPIXEL` | use integer precision for the intro, title, gameplay polygons and shadows. Quarter-pixel precision is on by default. |
 | `NODEBRIS` | a destroyed object shows only its explosion, no flying polygons |
 | `NTSC` / `PAL` | 320x200 at 60 Hz / 320x256 at 50 Hz (default: the machine's) |
 | `BENCH` | the benchmark instead of the game |
@@ -84,16 +86,16 @@ cd DH0:StarFoxAGA
 launcher
 ```
 
-The controls and the menu appear. The number keys choose the settings (the one in brackets is the
-current one):
+The controls and the menu appear. Use the number keys and `-` or `+` to change settings. Brackets show the current selection.
 
 ```
 Graphics
-  Size     1) SNES     2) [Full]
-  Shadows  3) Simple   4) [Full]
-  Bars     5) 12-bit   6) [24-bit]
-  Debris   7) Off      8) [On]
-  Video    9) [NTSC]   0) PAL
+  Size                1) SNES     2) [Full]
+  Shadows             3) Simple   4) [Full]
+  Bars                5) 12-bit   6) [24-bit]
+  Debris              7) Off      8) [On]
+  Subpixel precision  -) Off      +) [On]
+  Video               9) [NTSC]   0) PAL
 
 P) Play   B) Benchmark   Esc) Quit
 ```
@@ -103,10 +105,12 @@ P) Play   B) Benchmark   Esc) Quit
 - Bars 12-bit: the sky as 12-bit Copper bars, faster in the explosions on an A1200; 24-bit: the
   24-bit sky.
 - Debris Off: a destroyed object shows only its explosion, no flying polygons.
-- It starts with every setting at maximum and the machine's video standard.
+- Subpixel precision starts on. Press `-` for integer precision or `+` to switch back.
+  From the Shell, use `starfox NOSUBPIXEL` for integer precision. `SUBPIXEL` still works.
+- Video starts with the machine's standard.
 
 The game can also be started directly, the tooltypes' words as options: `starfox HELP` lists
-them, for example `starfox SNESVIEW SIMPLESHADOWS 12BITBARS NODEBRIS` (the light settings of an A1200).
+them, for example `starfox SNESVIEW SIMPLESHADOWS 12BITBARS NODEBRIS NOSUBPIXEL` (the light settings of an A1200).
 
 It needs `starfox.dat` next to it; `intro.dat` (the intro and the title, without it the game starts
 straight away) and `sfx.dat` (the sound effects) are optional.
@@ -153,26 +157,26 @@ WASD + N, M + Return + R-Shift + R-Alt; Space between the two.
 
 WinUAE cycle-exact, NTSC, 4 MB of Fast RAM.
 
-A1200, 68020 14 MHz, `SNESVIEW SIMPLESHADOWS 12BITBARS NODEBRIS`:
+A1200, 68020 14 MHz, `SNESVIEW SIMPLESHADOWS 12BITBARS NODEBRIS NOSUBPIXEL`:
 
 ```
-  1243 frames in 65.14 s
-  average    19.08 fps  (52.38 ms)
-  1% low     9.51 fps  (105.10 ms)
-  0.1% low   7.99 fps  (125.12 ms)
-  polygons/s  average 1280, best second 2724
-  polygons/frame  average 67, max 271
+  1355 frames in 65.13 s
+  average    20.81 fps  (48.04 ms)
+  1% low     10.76 fps  (92.92 ms)
+  0.1% low   9.22 fps  (108.43 ms)
+  polygons/s  average 1406, best second 2975
+  polygons/frame  average 67, max 275
 ```
 
-Blizzard 1230, 68030 50 MHz, maximum settings:
+Blizzard 1230, 68030 50 MHz, default settings:
 
 ```
-  1629 frames in 65.14 s
-  average    25.07 fps  (39.87 ms)
-  1% low     14.58 fps  (68.56 ms)
-  0.1% low   11.98 fps  (83.41 ms)
-  polygons/s  average 2213, best second 4715
-  polygons/frame  average 88, max 305
+  1697 frames in 65.13 s
+  average    26.06 fps  (38.37 ms)
+  1% low     14.98 fps  (66.73 ms)
+  0.1% low   14.98 fps  (66.73 ms)
+  polygons/s  average 2314, best second 4789
+  polygons/frame  average 88, max 307
 ```
 
 ## Thanks
@@ -191,6 +195,9 @@ but they were essential throughout its development:
   works.
 
 Thank you to their authors.
+
+The Corneria song was tracked for the Amiga by **DJ Metune**
+([his video](https://www.youtube.com/watch?v=as7BU0lpheA)), from Hajime Hirasawa's original music (1993). Thank you!
 
 The game has two players built in, both under the MIT licence, whose notices are in
 `StarFoxAGA/Licenses/`: [**Light Speed Player**](https://github.com/arnaud-carre/LSPlayer) by Arnaud

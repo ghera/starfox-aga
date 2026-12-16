@@ -197,6 +197,9 @@ class MapSim:
             f = fields(op, p)
             out.append(dict(tick=t, at=p, op=name, x=f['x'], y=f['y'], z=wrap16(pz + f['z']),
                             zrel=f['z'], shape=f['shape'], strat=f['strat']))
+            # mapobjzrot has an inline roll byte, before later overrides.
+            if 'rotz' in f:
+                out[-1]['mods'] = [('setrotz', '%02x' % f['rotz'])]
             self.p += n
             return f['wait'] or None
         if op in MOD_OPS and out and out[-1].get('at') is not None:
@@ -210,7 +213,17 @@ class MapSim:
             # recordings: LEVEL1_1 $0D:D0D7 (N = 2) continues on the first arrival; the demo $0D:F0B7
             # (N = 3) jumps on the first arrival. The reference (map_vm.cpp) always jumps on the first
             # arrival, and the previous rule (N - 1 jumps) got the N = 2 case wrong
-            left = self.loops.get(p, w(p + 3) - 1) - 1
+            # CL_WARP .eswait is measured separately. MAPMACS encodes 100
+            # as 99 and WORLD.ASM maploopdo jumps on first arrival before
+            # decrementing on subsequent visits (clb2 0 at 8008, 2 at 8108).
+            # All three Armada tunnels use the same encoding. The neutral trace
+            # visits $AC4B twice, $ACCA three times and $B03D seven times.
+            counted = p == off(5, 0xD9E6) or p in (
+                off(13, 0xAC4B), off(13, 0xAC76), off(13, 0xACA7), off(13, 0xACCA),
+                off(13, 0xACF5), off(13, 0xAF6E), off(13, 0xB03D), off(13, 0xB068),
+                off(13, 0xB2C2), off(13, 0xB318), off(13, 0xB343), off(13, 0xB3E5))
+            first = w(p + 3) + (1 if counted else -1)
+            left = self.loops.get(p, first) - 1
             if left > 0:
                 self.loops[p] = left
                 self.p = off(self.bank, w(p + 1) | 0x8000)
@@ -358,10 +371,10 @@ def scene_check(groups, trace_tsv, objs_tsv):
     return spawns
 
 
-def inline_reads(p):
+def inline_reads(p, end=None):
     """addresses read by the inline code that starts at p (absolute or long LDA): to
     describe the choices; it is not a disassembler"""
-    q, _ = inline_end(p + 1, 0x0D)
+    q = end if end is not None else inline_end(p + 1, p >> 15)[0]
     out = []
     for i in range(p + 1, q):
         if ROM[i] == 0xAF:

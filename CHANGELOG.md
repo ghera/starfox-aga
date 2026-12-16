@@ -2,6 +2,39 @@
 
 Every distributed version, newest first: what changed in the engine and in the game (`tools/dist/make-dist.sh` copies this file into the distribution).
 
+## 0.7.1174 (2026-12-16)
+
+Since 0.5.695, Route 1 now spans three playable stages, from the launch on
+Corneria to the escape from Space Armada.
+
+### Flight and progression
+
+- The opening and title lead into the route map and mission briefing.
+  Corneria is the starting point. On later legs the ship turns as it travels
+  to the next planet or sector.
+- Fly through the asteroid belt and fight its boss, then cross the Space
+  Armada fleet, navigate the carriers and destroy the reactor.
+- Lives, bombs and the accumulated score carry over between stages. Losing
+  the last life leads to Game Over and a return to the title.
+- The playable route ends after Space Armada. Black Hole is still unavailable.
+
+### Graphics and performance
+
+- Quarter-pixel precision is now on by default for the opening, title,
+  flight and shadows. Select `NOSUBPIXEL` to use integer precision.
+- The distant asteroid field stays together when the ship banks. Inside
+  the carriers, the ship casts a shadow and the Copper shades the corridors
+  and reactor chamber.
+- The game loads graphics, music and sound effects as each scene needs
+  them, keeping the three stages within the 4 MB Fast RAM target.
+
+### Sound
+
+- New music accompanies the map, briefings, Asteroids, Space Armada,
+  their bosses and Game Over.
+- The complete "Good luck" voice plays when leaving a briefing, including
+  when a button skips the remaining text.
+
 ## 0.5.695 (2026-12-07)
 
 Since 0.5.679. Speed only: the picture is the same as before (checked frame by frame).

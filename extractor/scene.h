@@ -45,5 +45,22 @@ extern const unsigned long g_pal24_intro[16];   /* the intro's row 7 (tools/sfda
 extern const unsigned long g_palette24[16];   /* stage palette from the CGRAM */
 extern const int g_depth_thr[4];             /* thresholds of the 4 depth bands */
 extern const int g_depth_off[4][4];          /* the same for the depth offsets 1..4 (RenderItem.depth) */
+/* course 1-2's star field (stars12_data.c, resident): the lit pixels of the
+   512x512 field, 5 bytes each (x, y u16 little endian, the SNES palette index) —
+   tools/sfdata/stars.py, the ROM's two blobs */
+extern unsigned long g_star12_n;
+extern unsigned char g_star12_pix[];
+
+/* The tables that change with the course (AMIGA-PLAN.md 1-2, 2026-12-12): the archive, the depth
+   thresholds, and with them the model set (models.h). Set by CourseUse() on the course's section
+   load, before the flight starts; course 1's at the engine's start */
+typedef struct {
+	const unsigned char *sfs; unsigned long sfs_size;
+	const int *depth_thr;
+	int space;                       /* no ground, no sky band: the background is black (1-2..1-5) */
+} CourseSet;
+extern CourseSet g_course;
+extern int g_play_course;                    /* the course whose data is loaded, 1 = Corneria */
+void CourseUse(int course);
 
 #endif
