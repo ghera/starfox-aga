@@ -62,12 +62,16 @@ Open the `StarFoxAGA` drawer and double-click the `starfox` icon. The options ar
 tooltypes (select the icon, then Icons > Information...). Only `CLOSEWB` is active
 initially. Remove the parentheses around a tooltype to activate it.
 
+**Subpixel precision is on by default.** Leave `(NOSUBPIXEL)` in parentheses
+for quarter-pixel precision. Change it to `NOSUBPIXEL` to use integer precision
+for the opening, title, gameplay and shadows. Save the icon and restart the game.
+
 | Tooltype | |
 |---|---|
 | `SNESVIEW` | the 3D in the SNES's 224 x 192 area (default: the whole screen) |
 | `SIMPLESHADOWS` | an ellipse under each object instead of the game's own shadows |
 | `12BITBARS` | the sky as 12-bit Copper bars instead of the 24-bit sky: faster in the explosions on an A1200 |
-| `NOSUBPIXEL` | use integer precision for the intro, title, gameplay polygons and shadows. Quarter-pixel precision is on by default. |
+| `NOSUBPIXEL` | Switch to integer precision. The icon ships with this option disabled. |
 | `NODEBRIS` | a destroyed object shows only its explosion, no flying polygons |
 | `NTSC` / `PAL` | 320x200 at 60 Hz / 320x256 at 50 Hz (default: the machine's) |
 | `BENCH` | the benchmark instead of the game |
@@ -77,18 +81,30 @@ initially. Remove the parentheses around a tooltype to activate it.
 
 At the end (Esc, or the benchmark's end) a window shows the report; close it to go back.
 
-### From a Shell
+### From the Shell (CLI)
 
-Go to the drawer and start the launcher, a text menu of the same settings:
+Start the launcher from the game drawer. Replace `DH0:` with your drive if needed.
 
 ```
 cd DH0:StarFoxAGA
 launcher
 ```
 
-The controls and the menu appear. Use the number keys and `-` or `+` to change settings. Brackets show the current selection.
+The launcher shows the current settings in brackets. This example comes from an
+NTSC machine. On a PAL machine, the Video line starts with `0) [PAL]` selected.
 
-```
+```text
+Star Fox AGA 0.7.1174
+
+Controls
+        Fly: D-pad / Arrows / WASD
+     Lasers: red / 1st / Ctrl / Return
+  Nova Bomb: blue / Space
+      Boost: green / 2nd + Up / L-Shift / R-Shift
+      Brake: yellow / 2nd + Down / L-Alt / R-Alt
+       Tilt: <<, >> / 2nd + Left, Right / Z, X / N, M
+  (twice: barrel roll)
+
 Graphics
   Size                1) SNES     2) [Full]
   Shadows             3) Simple   4) [Full]
@@ -98,26 +114,37 @@ Graphics
   Video               9) [NTSC]   0) PAL
 
 P) Play   B) Benchmark   Esc) Quit
+Choice:
 ```
 
-- Size SNES: the 3D in the SNES's 224 x 192 area; Full: the whole screen.
-- Shadows Simple: an ellipse under each object; Full: the game's own.
-- Bars 12-bit: the sky as 12-bit Copper bars, faster in the explosions on an A1200; 24-bit: the
-  24-bit sky.
-- Debris Off: a destroyed object shows only its explosion, no flying polygons.
-- Subpixel precision starts on. Press `-` for integer precision or `+` to switch back.
-  From the Shell, use `starfox NOSUBPIXEL` for integer precision. `SUBPIXEL` still works.
-- Video starts with the machine's standard.
+Press a key to change a setting immediately. For example, press `-` to switch
+to integer precision or `+` to restore quarter-pixel precision. Press `P` to play
+or `B` to benchmark with the settings shown. Press `Esc` in the launcher to quit.
 
-The game can also be started directly, the tooltypes' words as options: `starfox HELP` lists
-them, for example `starfox SNESVIEW SIMPLESHADOWS 12BITBARS NODEBRIS NOSUBPIXEL` (the light settings of an A1200).
+For the Light settings, press `1`, `3`, `5`, `7`, then `-`. To restore Standard,
+press `2`, `4`, `6`, `8`, then `+`. The video standard stays unchanged.
 
-It needs `starfox.dat` next to it; `intro.dat` (the intro and the title, without it the game starts
-straight away) and `sfx.dat` (the sound effects) are optional.
+### Direct CLI examples
 
-The benchmark flies a fixed route from the launch tunnel to mid-course (about 65 s), then prints the
-report: frames, average fps, 1% and 0.1% lows, polygons per second. In Play, Esc returns to the
-launcher (or the Workbench) with the same report.
+You can also run `starfox` directly from the game drawer. Use the same option
+names as the Workbench tooltypes, without parentheses.
+
+| Action | Command |
+|---|---|
+| Play with the defaults, including quarter-pixel precision | `starfox` |
+| Explicitly enable quarter-pixel precision | `starfox SUBPIXEL` |
+| Play with integer precision | `starfox NOSUBPIXEL` |
+| Run the Standard benchmark in NTSC | `starfox BENCH NTSC` |
+| Run the Light benchmark in NTSC | `starfox BENCH NTSC SNESVIEW SIMPLESHADOWS 12BITBARS NODEBRIS NOSUBPIXEL` |
+| List the available options | `starfox HELP` |
+
+Replace `NTSC` with `PAL` for PAL or omit it to use the machine's video standard.
+The benchmark flies the same Corneria route from the launch tunnel to mid-course
+in about 65 seconds. The report includes average fps, 1% and 0.1% lows, frame
+count and polygons per second.
+
+Keep `starfox.dat` next to the executable. Without `intro.dat` the game skips
+the opening and title. Without `sfx.dat` it plays without sound effects.
 
 ## Controls
 
