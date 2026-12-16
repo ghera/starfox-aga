@@ -223,7 +223,7 @@ but they were essential throughout its development:
 
 Thank you to their authors.
 
-Special thanks to **DJ Metune** for his outstanding ProTracker arrangement of Corneria! Check out his work [here](https://www.youtube.com/watch?v=as7BU0lpheA).
+Special thanks to [**DJ Metune**](https://www.youtube.com/@DjMetune) for his outstanding ProTracker arrangement of Corneria! Check out his work [**here**](https://www.youtube.com/watch?v=as7BU0lpheA).
 
 The game has two players built in, both under the MIT licence, whose notices are in
 `StarFoxAGA/Licenses/`: [**Light Speed Player**](https://github.com/arnaud-carre/LSPlayer) by Arnaud
