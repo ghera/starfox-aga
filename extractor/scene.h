@@ -58,6 +58,7 @@ typedef struct {
 	const unsigned char *sfs; unsigned long sfs_size;
 	const int *depth_thr;
 	int space;                       /* no ground, no sky band: the background is black (1-2..1-5) */
+	const unsigned long *pal24;      /* the 3D's 16 colours, CGRAM row 7 (play.c CourseUse) */
 } CourseSet;
 extern CourseSet g_course;
 extern int g_play_course;                    /* the course whose data is loaded, 1 = Corneria */

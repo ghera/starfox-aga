@@ -3,13 +3,15 @@
 A work-in-progress fan port of the SNES Star Fox to the Amiga 1200 AGA, written
 from scratch in C and 68k assembly, with no Super FX.
 
-**Version 0.7.1174**
+**Version 0.8.1313**
 
 ### Status
 
-- **Three playable stages on Route 1**. Fly through Corneria, Asteroids and Space
-  Armada, including their bosses and stage results. The playable route ends
-  after Space Armada. Black Hole is reserved for a later release.
+- **Four playable stages on Route 1**. Fly through Corneria, Asteroids, Space
+  Armada and Meteor, including their bosses and stage results. Lives, Nova Bombs,
+  the laser upgrades, the wingmen's shields and the total score carry from one
+  stage to the next, as in the original. The playable route ends after Meteor.
+  Black Hole is reserved for a later release.
 - **Music and sound effects**. Light Speed Player plays the music on three
   channels. Audio Mixer shares the fourth channel among sound effects.
   If you remove the songs from `StarFoxAGA/music/`, the effects still play.
@@ -70,16 +72,13 @@ for the opening, title, gameplay and shadows. Save the icon and restart the game
 |---|---|
 | `SNESVIEW` | the 3D in the SNES's 224 x 192 area (default: the whole screen) |
 | `SIMPLESHADOWS` | an ellipse under each object instead of the game's own shadows |
-| `12BITBARS` | the sky as 12-bit Copper bars instead of the 24-bit sky: faster in the explosions on an A1200 |
 | `NOSUBPIXEL` | Switch to integer precision. The icon ships with this option disabled. |
 | `NODEBRIS` | a destroyed object shows only its explosion, no flying polygons |
 | `NTSC` / `PAL` | 320x200 at 60 Hz / 320x256 at 50 Hz (default: the machine's) |
-| `BENCH` | the benchmark instead of the game |
 | `NOCD32` | no CD32 pad detection |
 | `CLOSEWB` | closes the Workbench while playing, to free its chip RAM (see Requirements) |
-| `NOSLOWDOWN` | the game keeps its speed when a frame takes too long |
 
-At the end (Esc, or the benchmark's end) a window shows the report; close it to go back.
+At the end (Esc) a window shows the performance report; close it to go back.
 
 ### From the Shell (CLI)
 
@@ -94,7 +93,7 @@ The launcher shows the current settings in brackets. This example comes from an
 NTSC machine. On a PAL machine, the Video line starts with `0) [PAL]` selected.
 
 ```text
-Star Fox AGA 0.7.1174
+Star Fox AGA 0.8.1313
 
 Controls
         Fly: D-pad / Arrows / WASD
@@ -104,25 +103,22 @@ Controls
       Brake: yellow / 2nd + Down / L-Alt / R-Alt
        Tilt: <<, >> / 2nd + Left, Right / Z, X / N, M
   (twice: barrel roll)
+       View: Play / C / B
 
 Graphics
   Size                1) SNES     2) [Full]
   Shadows             3) Simple   4) [Full]
-  Bars                5) 12-bit   6) [24-bit]
-  Debris              7) Off      8) [On]
+  Debris              5) Off      6) [On]
   Subpixel precision  -) Off      +) [On]
   Video               9) [NTSC]   0) PAL
 
-P) Play   B) Benchmark   Esc) Quit
+P) Play   Esc) Quit
 Choice:
 ```
 
 Press a key to change a setting immediately. For example, press `-` to switch
 to integer precision or `+` to restore quarter-pixel precision. Press `P` to play
-or `B` to benchmark with the settings shown. Press `Esc` in the launcher to quit.
-
-For the Light settings, press `1`, `3`, `5`, `7`, then `-`. To restore Standard,
-press `2`, `4`, `6`, `8`, then `+`. The video standard stays unchanged.
+with the settings shown. Press `Esc` in the launcher to quit.
 
 ### Direct CLI examples
 
@@ -134,13 +130,10 @@ names as the Workbench tooltypes, without parentheses.
 | Play with the defaults, including quarter-pixel precision | `starfox` |
 | Explicitly enable quarter-pixel precision | `starfox SUBPIXEL` |
 | Play with integer precision | `starfox NOSUBPIXEL` |
-| Run the Standard benchmark in NTSC | `starfox BENCH NTSC` |
-| Run the Light benchmark in NTSC | `starfox BENCH NTSC SNESVIEW SIMPLESHADOWS 12BITBARS NODEBRIS NOSUBPIXEL` |
 | List the available options | `starfox HELP` |
 
 Replace `NTSC` with `PAL` for PAL or omit it to use the machine's video standard.
-The benchmark flies the same Corneria route from the launch tunnel to mid-course
-in about 65 seconds. The report includes average fps, 1% and 0.1% lows, frame
+The performance report at exit includes average fps, 1% and 0.1% lows, frame
 count and polygons per second.
 
 Keep `starfox.dat` next to the executable. Without `intro.dat` the game skips
@@ -156,6 +149,7 @@ the opening and title. Without `sfx.dat` it plays without sound effects.
 | boost | green | 2nd + up | L-Shift / R-Shift |
 | brake | yellow | 2nd + down | L-Alt / R-Alt |
 | tilt (twice: barrel roll) | <<, >> | 2nd + left, right | Z, X / N, M |
+| view (far, close; in space also the cockpit) | Play | | C / B |
 
 CD32 pad: port 2, detected at startup. The report shows "controller: CD32 pad" or "joystick".
 Detection drives pin 5 of port 2 low for a moment, which the CD32 pad needs; the `NOCD32` option
@@ -182,29 +176,47 @@ WASD + N, M + Return + R-Shift + R-Alt; Space between the two.
 
 ## Benchmarks of this version
 
-WinUAE cycle-exact, NTSC, 4 MB of Fast RAM.
+The full-level WEAVEPAD benchmarks are the A1200-FAST full NTSC + `SNESVIEW`
+flight (the table below) and the Blizzard 1230 full PAL flight, the
+ideal-performance reference. WinUAE cycle-exact, A1200 68020 14 MHz + 4 MB Fast
+RAM, NTSC, full drawing settings plus `SNESVIEW`: full shadows, debris, 24-bit
+Copper bars, quarter-pixel precision and the 224 x 192 3D view. The same
+`WEAVEPAD` flight (right and left 40 logic ticks each, laser five ticks of six,
+ship HP protected) was flown on the Amiga port and on the original SNES
+(snesref/snes9x oracle). The port runs fixed 20 Hz logic with uncapped
+interpolation and its figures are rendered frames per second; the original's
+logic slows under Super FX load, so its figures are logic updates per second.
+1% and 0.1% lows are over drawn frames on the Amiga and over logic ticks on the
+SNES.
 
-A1200, 68020 14 MHz, `SNESVIEW SIMPLESHADOWS 12BITBARS NODEBRIS NOSUBPIXEL`:
+| Course | A1200 frames | A1200 time | A1200 avg fps | A1200 1% / 0.1% low | SNES avg logic fps | SNES 1% / 0.1% low |
+|---|---:|---:|---:|---:|---:|---:|
+| Corneria (1-1) | 1,999 | 122.42 s | 16.33 | 7.40 / 6.30 | 14.32 | 8.53 / 8.01 |
+| Asteroid Belt (1-2) | 3,402 | 150.18 s | 22.70 | 9.66 / 8.26 | 17.22 | 9.96 / 9.49 |
+| Space Armada (1-3) | 5,147 | 220.88 s | 23.32 | 9.04 / 7.19 | 14.71 | 6.31 / 3.76 |
+| Meteor (1-4) | 2,216 | 127.22 s | 17.42 | 8.35 / 7.49 | 14.87 | 8.84 / 7.51 |
 
-```
-  1355 frames in 65.13 s
-  average    20.81 fps  (48.04 ms)
-  1% low     10.76 fps  (92.92 ms)
-  0.1% low   9.22 fps  (108.43 ms)
-  polygons/s  average 1406, best second 2975
-  polygons/frame  average 67, max 275
-```
+The Amiga runs used full-level `WEAVEPAD` flights with the shield kept full and Paula output
+disabled in WinUAE (the game's audio mixing still ran): each course is weaved
+from its flight start until the boss appears, the boss is fought for 10 s with
+the ship centred and killed, and the run continues through its death to the recap.
+1-3 centres the weave to enter the carrier tunnels. The SNES column uses the
+same structure (the boss's body HP zeroed after 200 ticks of fight, ending at the
+first recap tick), with the original game on the snesref/snes9x oracle; its
+Super FX timing is not hardware accurate. All rows were measured
+in December 2026.
 
-Blizzard 1230, 68030 50 MHz, default settings:
+Blizzard 1230 full PAL (68030 50 MHz, 4 MB on board, whole screen, ideal
+performance reference), same full-level WEAVEPAD flight:
 
-```
-  1697 frames in 65.13 s
-  average    26.06 fps  (38.37 ms)
-  1% low     14.98 fps  (66.73 ms)
-  0.1% low   14.98 fps  (66.73 ms)
-  polygons/s  average 2314, best second 4789
-  polygons/frame  average 88, max 307
-```
+| Course | Frames | Time | Avg fps | 1% / 0.1% low |
+|---|---:|---:|---:|---:|
+| Corneria (1-1) | 2,603 | 120.22 s | 21.73 | 11.76 / 10.00 |
+| Asteroid Belt (1-2) | 4,713 | 149.82 s | 31.64 | 16.44 / 14.70 |
+| Space Armada (1-3) | 7,211 | 219.80 s | 32.89 | 14.97 / 12.13 |
+| Meteor (1-4) | 3,379 | 126.24 s | 26.88 | 14.08 / 12.50 |
+
+The Amiga figures need confirmation on real hardware.
 
 ## Thanks
 
@@ -247,7 +259,7 @@ were written with them, under the author's direction, and checked against the or
 in an emulator.
 
 Feedback welcome: please report your machine (CPU, Fast RAM, hard disk or emulator) and the report
-printed at the end of the benchmark.
+printed at the end of a run.
 
 ## Reporting a bug
 

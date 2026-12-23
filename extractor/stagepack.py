@@ -79,6 +79,20 @@ EXTRA_SHAPES = (0xB369, 0xAF41, 0xACA1, 0xB34D,
                 0xB882, 0xBD78, 0xBB9C,
                 0xC4CC,   # the wing repair object an item7 pod makes (strat.c repair_run)
                 0xB1FD)   # the beam ball's shot (playerbeam, src/game/shots.c SHOT_BEAM)
+# shapes the ported strategies create on one course only, which neither its map nor the measured
+# inventory (course_shapes.py, none for 1-2) reaches; by the course's retail map entry. Without
+# their collision data they never enter the collision list (src/game/coll.c CollRun), while on the
+# SNES every shape has it. Found on 2026-12-21 by a run-time survey of the four courses (every
+# object with HP, not colldisable and not an explosion, without collision data): course 1-2's
+# boss could not be hit at all (its lasers passed through the turrets and the cover).
+CODE_SHAPES = {
+    0xD18E: (0xBE3C,     # the boss's cover, boss1cov_Istrat $08:8AC7 (src/game/boss1.c)
+             0xBE58,     # its eight turrets, boss1turretL / R $08:891A / $08:8945
+             0xB021,     # ball_strat's shot, $06:9C1E (src/game/strat.c)
+             0xDD30,     # the space pylon's parts, spacepilonP_Istrat $09:F79A
+             0xE270,     # shou0_Istrat, $0A:D615
+             0xE4D8),    # the gate, $0A:E8D5 (src/game/strat.c)
+}
 pathc.ROM = mapc.ROM
 ROM = mapc.ROM
 
@@ -360,6 +374,12 @@ def pack(nodes, sites, path_starts):
     for (bk, ad), i in addrs:
         first_of.setdefault((bk, ad), i)
     addr_recs = [struct.pack('>BHH', bk, ad, i) for (bk, ad), i in sorted(first_of.items())]
+    # Preserve reverse lookup for Meteor's building and recap loops.
+    # SfsNodeOfAddr still selects the first occurrence when starting from an address.
+    for (bk, ad), i in addrs:
+        if (nodes[0]['start'] == (13, 0xD4AC) and bk == 13
+                and ad in (0xB79C, 0xB7A7, 0xCF67) and i != first_of[bk, ad]):
+            addr_recs.append(struct.pack('>BHH', bk, ad, i))
     ranges, psites, unknown = path_reach(path_starts)
     paths = struct.pack('>H', len(ranges)) + b''.join(
         struct.pack('>HH', pc, n) + bytes(pathc.r8(pc + i) for i in range(n)) for pc, n in ranges)
@@ -376,6 +396,8 @@ def pack(nodes, sites, path_starts):
     ship = cd.ship()
     measured = course_shapes(nodes[0]['start'])
     shapes = {e['shape'] for e in unpack_spawns(evs)} | set(EXTRA_SHAPES) | set(ship) | set(measured)
+    entry = nodes[0]['start']
+    shapes |= set(CODE_SHAPES.get(entry[1], ())) if entry[0] == 0x0D else set()
     for sh in sorted(shapes):
         cd.shape(sh)
     coll = struct.pack('>HH4H', len(cd.shapes), len(cd.boxes), *ship) + b''.join(
@@ -429,7 +451,7 @@ def unpack(data):
     addrs = {}
     for i in range(na):
         bk, ad, nd = struct.unpack('>BHH', data[o_addr + 5 * i:o_addr + 5 * i + 5])
-        addrs[(bk, ad)] = nd
+        addrs.setdefault((bk, ad), nd)
     sites, p = [], o_sites
     for _ in range(ns):
         _, bank, addr, length = struct.unpack_from('>BBHB', data, p)

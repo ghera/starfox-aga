@@ -160,6 +160,7 @@ class MapSim:
 
     def __init__(self, bank, addr, mapcnt=0, lastz=None):
         self.bank, self.p = bank, off(bank, addr)
+        self.entry = self.p
         self.cnt, self.lastz = mapcnt, lastz
         self.stack, self.loops, self.ended = [], {}, False
         self.guesses = []
@@ -218,7 +219,11 @@ class MapSim:
             # decrementing on subsequent visits (clb2 0 at 8008, 2 at 8108).
             # All three Armada tunnels use the same encoding. The neutral trace
             # visits $AC4B twice, $ACCA three times and $B03D seven times.
-            counted = p == off(5, 0xD9E6) or p in (
+            # Meteor $B7A7 repeats $B79C once at 5758, then exits at 5790.
+            # Meteor CL_GND $CF67 stays on the recap from 8252 to
+            # 8351 inclusive. Other routes need their own measurement.
+            counted = (self.entry == off(13, 0xD4AC) and p == off(13, 0xCF67)) or p in (
+                off(13, 0xB7A7), off(5, 0xD9E6),
                 off(13, 0xAC4B), off(13, 0xAC76), off(13, 0xACA7), off(13, 0xACCA),
                 off(13, 0xACF5), off(13, 0xAF6E), off(13, 0xB03D), off(13, 0xB068),
                 off(13, 0xB2C2), off(13, 0xB318), off(13, 0xB343), off(13, 0xB3E5))

@@ -2,6 +2,105 @@
 
 Every distributed version, newest first: what changed in the engine and in the game (`tools/dist/make-dist.sh` copies this file into the distribution).
 
+## 0.8.1313 (2026-12-23)
+
+Since 0.8.1309.
+
+- PAL: the ground and the mountains no longer vanish for a moment when the view
+  climbs, as at the end of Corneria.
+- The map: after a course the green route lights up with the ship and stays on,
+  as in the original. Before the first course it blinks at the original's pace
+  in PAL too.
+- `starfox HELP` is clearer and lists all the defaults.
+
+## 0.8.1309 (2026-12-23)
+
+Since 0.8.1307.
+
+- Skipping the intro during an explosion no longer leaves sparks over the
+  title's ship.
+
+## 0.8.1307 (2026-12-23)
+
+Since 0.8.1302.
+
+- The fire button leaves the Game Over screen, which before lasted about a
+  minute.
+- The report printed at exit is shorter: the machine and settings, the memory
+  and the speed.
+
+## 0.8.1302 (2026-12-23)
+
+Since 0.8.1298.
+
+- The fire button now confirms the first route map and leaves its briefing.
+  Before, only the Nova Bomb and brake buttons did.
+- The briefing's music plays once, as in the original, instead of repeating.
+- The shield of Corneria's boss no longer stays in the air after the boss
+  explodes.
+
+## 0.8.1298 (2026-12-23)
+
+Since 0.7.1174, Route 1 has four playable stages: Meteor follows Space Armada.
+
+**Make `starfox.dat` again** with this version's extractor: the file of an
+earlier version does not work with it.
+
+### Flight and progression
+
+- Fly over the battle base Meteor, past its walkers, fog buildings, carriers
+  and checkpoint gate, and fight the Spider. The playable route ends after
+  Meteor. Venom and Black Hole are still unavailable.
+- Confirming the title now opens the route map at Corneria and its briefing,
+  as a new game does in the original.
+- The double laser and the beam ball now carry over to the next stage with
+  lives, Nova Bombs, the wingmen's shields and the total score, as in the
+  original. Losing a life still removes them.
+- Restarts after a lost life match the original on every stage. The stage
+  music now restarts with them.
+- The ship can no longer be hit during Asteroid Belt's clear sequence.
+- The view button (Play, C or B) follows the original: far and close views, and
+  the cockpit in space, each stage starting in the original's view.
+- The cover of Asteroid Belt's boss deflects the lasers, and the boss dies in
+  the original's stages.
+
+### Graphics
+
+- Meteor's sky: the galaxy, the stars and the half-planet on a 24-bit Copper
+  sky, its strip drawn in 14 fixed colours with dithering.
+- Each terrain stage builds its own sky, also when it is reached from the map
+  after another stage.
+- Walkers and other animated shapes move as in the original.
+- The bosses flash while they die. Space Armada's core bursts with its fire,
+  shards and circle, seen from inside and then from outside.
+- Space Armada: the carriers' floor and ceiling lines stay aligned with their
+  walls, and the large asteroid is back in the clear and the recap.
+- Objects at the same depth overlap in the original's order, and up to 56 are
+  drawn at once.
+- The title is centred on NTSC and PAL.
+- The flight starts sooner after the briefing: about 3 seconds for
+  Corneria, 2 for Meteor.
+- The stage texts sit as far down the picture as in the original, in proportion,
+  on NTSC and PAL. In PAL with `SNESVIEW`, "STAGE-n CLEAR" is no longer cut.
+
+### Sound
+
+- Meteor and the Spider have their music, and missing sound effects are back.
+- Each stage loads only the sound effects it can play, so they take less
+  memory. Asteroid Belt's bonus ring bird and Space Armada's distant gates
+  are no longer silent.
+- Radio voices start a tick after their message, and the player-down jingle
+  plays at each death, as in the original.
+
+### Speed
+
+- Faster drawing on every stage: polygon filling, the Arwing and its lasers,
+  scaled sprites and textures, collision tests, the HUD sprites and the Nova
+  Bomb's explosion.
+- Space Armada draws open space and the carriers' tunnels in a faster display
+  mode, and its core scrolls with the hardware. The README's benchmark tables give
+  the current figures.
+
 ## 0.7.1174 (2026-12-16)
 
 Since 0.5.695, Route 1 now spans three playable stages, from the launch on
@@ -18,7 +117,7 @@ Corneria to the escape from Space Armada.
   the last life leads to Game Over and a return to the title.
 - The playable route ends after Space Armada. Black Hole is still unavailable.
 
-### Graphics and performance
+### Graphics
 
 - Quarter-pixel precision is now on by default for the opening, title,
   flight and shadows. Select `NOSUBPIXEL` to use integer precision.
@@ -37,28 +136,10 @@ Corneria to the escape from Space Armada.
 
 ## 0.5.695 (2026-12-07)
 
-Since 0.5.679. Speed only: the picture is the same as before (checked frame by frame).
+Since 0.5.679.
 
-### Speed
-
-- The boss's death runs faster: the explosion sprites are drawn up to a quarter faster (three
-  ways to convert a texture row, chosen by the sprite's size), the Nova Bomb disc's particles and
-  its plane cost less than half, and the game logic of those frames is about a quarter
-  lighter.
-- The Nova Bomb's frames with the 24-bit sky: the cut of the 3D out of the background reads only
-  the screen cells something was drawn in, also in the SNES-sized view, and the bomb's Copper list
-  and palette are only patched where they change.
-- The sky's Copper lists are rebuilt faster, the 12-bit bars' (`12BITBARS`) most of all: about
-  3.5 ms a frame less in flight. With the light settings the 12-bit bars are now within about 1% of
-  the 24-bit sky's speed.
-- The 12-bit bars use 31 KB less Chip RAM (their Copper lists sized on the longest one built).
-- The benchmark on an A1200 with Fast RAM and the light settings: 19.08 fps on average, 9.51 the
-  1% low (0.5.679: 17.57 and 7.65, without `NODEBRIS`).
-
-### Settings
-
-- The light settings, the fastest the minimum machine can run, add `NODEBRIS`: `SNESVIEW
-  SIMPLESHADOWS 12BITBARS NODEBRIS`.
+- Speed improvements to the boss's death, the Nova Bomb frames and the sky's Copper lists; the
+  picture is unchanged.
 
 ## 0.5.679 (2026-12-06)
 
@@ -114,15 +195,8 @@ Since 0.4.625.
 
 ### Options
 
-- `12BITBARS`: the sky as 12-bit Copper bars, lighter on the CPU (one of the light settings).
 - `NOSHADOWS` removed: shadows are `SIMPLESHADOWS` or the game's own.
 - `SHIELD1` (testing): the shield held at 1, so the first hit is fatal.
-
-### Speed
-
-- Benchmark (WinUAE, NTSC, 4 MB of fast RAM): A1200 with the light settings, which now include
-  `12BITBARS`, 17.68 fps against 0.4's 18.50 (1% low 7.57 against 8.76); Blizzard 1230 at maximum
-  settings, 24.76 against 24.87. The causes were not measured separately.
 
 ## 0.4.625 (2026-12-03)
 
@@ -142,11 +216,6 @@ Since 0.3.611.
   to `starfox.dat`: loaded only when the intro plays, freed with the intro's pictures when the
   game starts. Without it the game starts straight away.
 
-### Speed
-
-- About 2% slower on the benchmark (A1200 with fast RAM, in WinUAE): the depth sorting of the
-  fins and the cloud strip drawn from fewer copies.
-
 ## 0.3.611 (2026-12-02)
 
 Since 0.3.609.
@@ -163,20 +232,14 @@ Since 0.3.546.
 ### Game
 
 - The space intro and the title screen before the game, as in the original: the launcher's Play
-  and the icon start with them, the benchmark does not (the `INTRO` option and tooltype). The
-  ships, the text, the star dust, the explosions and the fades were checked frame by frame against
-  the original; the title screen uses the whole screen.
+  and the icon start with them. The ships, the text, the star dust, the explosions and the fades
+  were checked frame by frame against the original; the title screen uses the whole screen.
 
 ### Graphics
 
 - The sky's colour bands are drawn with their full 24-bit colours, row by row, in the way Guardian
   AGA draws its background.
 - Faces of large objects close to the view no longer vanish for one frame.
-
-### Speed
-
-- About 5 to 7% faster on the benchmark (A1200 with fast RAM, in WinUAE), from the new background
-  and from faces wholly on screen drawn without clipping tests.
 
 ### Memory and options
 
@@ -191,11 +254,6 @@ Since 0.3.539.
 ### Graphics
 
 - Textured faces are drawn as in the original: the stray dark line under the towers' crest when the view is tilted is gone, and the crests on the base's walls are no longer distorted.
-
-### Speed
-
-- The opening tunnel is faster: its lines are drawn by new assembly code, and its slowest frame takes 111 ms instead of 128 ms (A1200 with fast RAM, in WinUAE).
-- The frames with a screen flash (a hit) are about 7 ms quicker.
 
 ## 0.3.539 (2026-11-28)
 
@@ -245,7 +303,7 @@ Since 0.3.513.
 
 ### Starting the game
 
-- From the Workbench: double-click the `starfox` icon. Its options are the icon's tooltypes, the same words as the Shell's (`SNESVIEW`, `SIMPLESHADOWS`, `NOSHADOWS`, `NODEBRIS`, `NTSC`, `PAL`, `BENCH`, `NOCD32`, `NOSLOWDOWN`, `GOD`), all off in parentheses to begin with. The report opens in a window at the end.
+- From the Workbench: double-click the `starfox` icon. Its options are the icon's tooltypes, the same words as the Shell's (`SNESVIEW`, `SIMPLESHADOWS`, `NOSHADOWS`, `NODEBRIS`, `NTSC`, `PAL`, `NOCD32`, `GOD`), all off in parentheses to begin with. The report opens in a window at the end.
 - An icon for the game, after the SNES logo.
 - From a Shell: the menu is now called `launcher`.
 
@@ -267,7 +325,7 @@ Since 0.2.389.
 - The player's hits: screen flash, white flash on the ship, sparks when a wing touches something
 - The course clear as the original's: the wingmen's messages, the game going on behind the recap, the ship and its boost flames, the end wipe
 - The death: the red circle at the explosion, the restart's STAGE 1 over black
-- The game slows down like the SNES's when a frame takes longer than a tick (`NOSLOWDOWN` to keep the speed; off in the benchmark)
+- The game slows down like the SNES's when a frame takes longer than a tick
 - A destroyed object's faces fly apart, as in the original (`NODEBRIS` to show only the explosion)
 - Items: the wireframe flash over the ship after a pickup
 - HUD: the limit arrows
@@ -288,11 +346,7 @@ Since 0.2.389.
 - Joystick with two buttons: 2nd tilts (twice: barrel roll), 2nd + up / down boosts / brakes
 - CD32 pad, detected at startup (`NOCD32` skips the check)
 - Keyboard: a key for every action for each hand
-- The menu has a line per setting (size, shadows, debris, video); the `FULL` and `LIGHT` presets are gone
-
-### Speed
-
-A1200 020 + Fast RAM, FULL NTSC benchmark: 15.52 fps average, 1% low 7.32; 0.2.389: 15.98, 8.24.
+- The menu has a line per setting (size, shadows, debris, video)
 
 ## 0.2.389 (2026-11-22)
 
@@ -315,13 +369,8 @@ Since 0.1.289.
 - Nova Bomb: the translucent disc, with the sky and ground bands under it exactly as without it
 - Lit faces shaded by rotation, with the game's sine table
 - Engine flame in the intro, boost glow
-- FULL uses the 3-plane mountain strip too
 - Fixed (PAL): in some banks the lowest ground band turned a lighter green down to the bottom of the screen
 - Fixed: a stray dark texel on the base's crest
-
-### Speed
-
-A1200 020 + Fast RAM, FULL NTSC benchmark: 15.98 fps average, 1% low 8.24.
 
 - Faster enemy path interpreter, scaled sprites (explosions, smoke) and polygon set-up
 - The opening tunnel's lines drawn by the Blitter and the CPU in parallel
@@ -333,4 +382,4 @@ A1200 020 + Fast RAM, FULL NTSC benchmark: 15.98 fps average, 1% low 8.24.
 
 ## 0.1.288 (2026-11-18)
 
-First public release: Corneria, course 1, from the launch to mid-course; benchmark and play from the boot menu.
+First public release: Corneria, course 1, from the launch to mid-course; play from the boot menu.

@@ -23,6 +23,7 @@ Two things are not in the ROM as data and are constants here: the texts' layout 
 at which position: the game's code decides it, SPRITES.ASM prt_stageclear / do_stage / prt_scramble;
 taken from the dumps' OAM) and the background's sky / ground palette rows (5 and 4, measured once).
 """
+import itertools
 import os
 import struct
 import sys
@@ -281,6 +282,8 @@ def bg_names(course):
         yield 'g_c3_bg_tunnel_rows'
     if course == 4:
         yield 'g_c4_bg_meteor_alt'
+        for part in ('bands', 'strip', 'columns', 'inks'):
+            yield 'g_c4_bg_meteor_' + part
     if course == 6:
         yield 'g_c6_pal24_red'
 
@@ -321,15 +324,151 @@ def bg_layers(r, course):
         yield name, planes, entries, colors
 
 
+def meteor_strip(tiles, entries, base_colors, alt_colors):
+    """Split the 512-wide BG2 into Copper colours and detail pixels on 14 fixed pens.
+
+    The 25 detail inks (alt palette) merge greedily into 14 pens, colours the weighted mean of
+    their inks in both palettes, rounded to the console's 5-bit channels. Pens 2..7 hold the six
+    clusters of inks never on a line with the ground; pens 8..15 the others, eight clusters.
+    Pixels choose their pen by Jarvis-Judice-Ninke error diffusion in the 6-D (base, alt) colour:
+    the eight lower clusters' pixels may only pick pens 8..15, as ground bands 1..6 overwrite
+    pens 2..7 lower on the screen (meteor.h meteor_plan)."""
+    bands, pixels = [], []
+    for y in range(512):
+        row = []
+        for attr in entries[(y // 8) * 64:(y // 8 + 1) * 64]:
+            off = (attr & 1023) * 32 + ((y & 7) ^ (7 if attr & 0x8000 else 0))
+            for x in range(8):
+                bit = x if attr & 0x4000 else 7 - x
+                v = sum(((tiles[off + p * 8] >> bit) & 1) << p for p in range(4))
+                row.append(alt_colors[((attr >> 6) & 112) + v] if v else 0)
+        base = Counter(row).most_common(1)[0][0]
+        bands.append(base)
+        pixels.extend((x, y, c) for x, c in enumerate(row) if c != base)
+    inks = list(dict.fromkeys(c for x, y, c in pixels))
+    ground = list(dict.fromkeys(bands))[1:]
+    if (len(inks) != 25 or len(ground) != 9
+            or any(c not in inks[:3] for x, y, c in pixels if y < 224 + 39)):
+        raise ValueError('unexpected Meteor palette')
+    counts = Counter(c for x, y, c in pixels)
+    def channels(rgb):
+        return ((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255)
+    alt_slot = [alt_colors.index(c) for c in inks]
+    base_slot = [base_colors[alt_slot[i]] for i in range(25)]
+    target = [channels(base_slot[i]) + channels(alt_colors[alt_slot[i]]) for i in range(25)]
+    weight = [counts[c] for c in inks]
+    def fit(group):
+        w = sum(weight[i] for i in group)
+        return w, [sum(weight[i] * target[i][k] for i in group) / w for k in range(6)]
+    def cost(group):
+        w, mean = fit(group)
+        return sum(weight[i] * sum((target[i][k] - mean[k]) ** 2 for k in range(6)) for i in group)
+    clusters = [[i] for i in range(25)]
+    cache = {tuple(c): cost(c) for c in clusters}
+    while len(clusters) > 14:
+        best = None
+        for a, b in itertools.combinations(range(len(clusters)), 2):
+            merged = clusters[a] + clusters[b]
+            gain = cost(merged) - cache[tuple(clusters[a])] - cache[tuple(clusters[b])]
+            if best is None or gain < best[0]:
+                best = (gain, a, b, merged)
+        _, a, b, merged = best
+        clusters[a] = merged
+        cache[tuple(merged)] = cost(merged)
+        del clusters[b]
+    # The detail inks that never share a screen line with the ground bands (all 11 shapes).
+    top = {3, 4, 5, 6, 7, 8, 9, 10, 11, 13}
+    if any(not (set(c) <= top) and not (set(c).isdisjoint(top)) for c in clusters):
+        raise ValueError('Meteor pen clusters mix the ground line')
+    tops = [c for c in clusters if c[0] in top]
+    bots = [c for c in clusters if c[0] not in top]
+    if len(tops) != 6 or len(bots) != 8:
+        raise ValueError('unexpected Meteor pen split')
+    pens = tops + bots
+    pen_pal, pen_alt, pen_vec = [], [], []
+    for group in pens:
+        _, mean = fit(group)
+        q = []
+        for ch in mean:
+            v = int(ch * 31 / 255 + 0.5)
+            if v > 31:
+                v = 31
+            q.append((v << 3) | (v >> 2))
+        pen_pal.append((q[0] << 16) | (q[1] << 8) | q[2])
+        pen_alt.append((q[3] << 16) | (q[4] << 8) | q[5])
+        pen_vec.append(mean)   # JJN decides in the exact means; the palette holds their 5-bit values
+    ink_idx = {c: i for i, c in enumerate(inks)}
+    at = {(x, y): i for i, (x, y, c) in enumerate(pixels)}
+    # A pen's base colour is 0 exactly when it shows nothing in the first palette (meteor.h
+    # vis): hidden-base inks stay on the black-base pens 14, 15; visible inks never take them.
+    black_pen = [pen_pal[k] == 0 for k in range(14)]
+    black_ink = [not any(target[t][:3]) for t in range(25)]
+    allowed = []
+    for t in range(25):
+        if t in top:
+            allowed.append([k for k in range(14) if not black_pen[k]])
+        elif black_ink[t]:
+            if not any(black_pen[k] for k in range(6, 14)):
+                raise ValueError('no black pen for a hidden Meteor ink')
+            allowed.append([k for k in range(6, 14) if black_pen[k]])
+        else:
+            allowed.append([k for k in range(6, 14) if not black_pen[k]])
+    vec = [target[ink_idx[c]] for x, y, c in pixels]
+    err = [[[0.0] * 6 for _ in range(512)] for _ in range(3)]
+    kernel = ((1, 0, 7), (2, 0, 5), (-2, 1, 3), (-1, 1, 5), (0, 1, 7), (1, 1, 5), (2, 1, 3),
+              (-2, 2, 1), (-1, 2, 3), (0, 2, 5), (1, 2, 3), (2, 2, 1))
+    pen_at = [0] * len(pixels)
+    for y in range(360):
+        e0, e1, e2 = err
+        for x in range(512):
+            i = at.get((x, y))
+            if i is None:
+                continue
+            val = [vec[i][k] + e0[x][k] for k in range(6)]
+            ink = ink_idx[pixels[i][2]]
+            best = None
+            for k in allowed[ink]:
+                d = sum((pen_vec[k][c] - val[c]) ** 2 for c in range(6))
+                if best is None or d < best[0]:
+                    best = (d, k)
+            k = best[1]
+            pen_at[i] = k
+            res = [val[c] - pen_vec[k][c] for c in range(6)]
+            targets, total = [], 0
+            for dx, dy, w in kernel:
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < 512 and 0 <= ny < 360 and (nx, ny) in at:
+                    targets.append((nx, dy, w))
+                    total += w
+            if total:
+                rows = (e0, e1, e2)
+                for nx, dy, w in targets:
+                    e = rows[dy][nx]
+                    for c in range(6):
+                        e[c] += res[c] * (w / total)
+        err = [err[1], err[2], [[0.0] * 6 for _ in range(512)]]
+    by_x = [[] for _ in range(512)]
+    for i, (x, y, c) in enumerate(pixels):
+        by_x[x].append(((pen_at[i] + 2) << 9) | y)
+    strip, columns = [], [0]
+    for column in by_x:
+        strip.extend(column)
+        columns.append(len(strip))
+    if (len(strip) >= 65536 or max(y for _, y, _ in pixels) != 359 or any(bands[:365]) or not bands[365]
+            or sum(a != b for a, b in zip(bands, bands[1:])) != 9):
+        raise ValueError('unexpected Meteor sky geometry')
+    pen_slot = len(base_colors)
+    inks_out = list(range(pen_slot, pen_slot + 14)) + [alt_colors.index(c) for c in ground]
+    return bands, strip, columns, inks_out, list(base_colors) + pen_pal, list(alt_colors) + pen_alt
+
+
 def armada_points(tiles, entries, colors, escape):
     """Match SpacePoint's 8x16 buckets and stable row order."""
     source = (0, 108, 107, 105, 106, 97, 103, 99) if escape else (0, 88, 94, 42, 87, 46, 41, 92)
     palette = [0] + [colors[i] for i in source[1:]]
     def distance(a, b):
         return sum((((a >> k) & 255) - ((b >> k) & 255)) ** 2 for k in (0, 8, 16))
-    slots = [min(range(1, 8), key=lambda s: distance(rgb, palette[s])) if rgb else 0
-             for rgb in colors]
-    points, begin = [], [0]
+    pixels, begin = [], [0]
     for col in range(64):
         for block in range(32):
             for y in range(block * 16, block * 16 + 16):
@@ -338,15 +477,31 @@ def armada_points(tiles, entries, colors, escape):
                 for x in reversed(range(8)):
                     bit = x if attr & 0x4000 else 7 - x
                     value = sum(((tiles[off + p * 8] >> bit) & 1) << p for p in range(4))
-                    if value:
-                        slot = slots[((attr >> 6) & 112) + value]
-                        for plane in (2, 1, 0):
-                            if slot & (1 << plane):
-                                points.append((plane * 5 << 9) | (x << 13) | y)
-            begin.append(len(points))
-    if len(points) > 65535 or max(b - a for a, b in zip(begin, begin[17:])) > 2048:
+                    rgb = value and colors[((attr >> 6) & 112) + value]
+                    if rgb:
+                        pixels.append((x, y, rgb))
+            begin.append(len(pixels))
+    # The 16 colours of the single playfield: leave out, one at a time, the colour whose pixels
+    # change least when they take the nearest one left.
+    count = {}
+    for _, _, rgb in pixels:
+        count[rgb] = count.get(rgb, 0) + 1
+    keep = sorted(count)
+    def near(rgb, among):
+        return min(among, key=lambda c: (distance(rgb, c), c))
+    while len(keep) > 16:
+        def loss(gone):
+            left = [c for c in keep if c != gone]
+            return sum(n * distance(rgb, near(rgb, left)) for rgb, n in count.items() if rgb not in left)
+        keep.remove(min(keep, key=lambda c: (loss(c), c)))
+    ink = {rgb: keep.index(near(rgb, keep)) for rgb in count}
+    points = [y | ink[rgb] << 9 | x << 13 for x, y, rgb in pixels]
+    # The dual playfield's seven (the explosion's disc): palette, then the slot of each of the 16.
+    slot = [min(range(1, 8), key=lambda s: distance(rgb, palette[s])) for rgb in keep]
+    pad = 16 - len(keep)
+    if len(points) > 65535 or max(b - a for a, b in zip(begin, begin[17:])) * 3 > 6144:
         raise ValueError('Armada plot buffer overflow')
-    return points, begin, palette
+    return points, begin, palette + keep + [0] * pad + slot + [0] * pad
 
 
 def armada_rows(tiles, entries, arena):
@@ -395,10 +550,10 @@ def course_backgrounds(r, course, out):
             base = 'g_c%d_bg_%s_' % (course, name)
             array(base + 'tiles', 'char', planes)
             array(base + 'map', 'short', entries)
-            array(base + 'pal', 'long', colors)
             # Raw layers stay available to the host checker. Only the
             # symbols in bg_names are packed in the player's data file.
             if course == 3:
+                array(base + 'pal', 'long', colors)
                 if name in ('fleet', 'boss'):
                     points, begin, palette = armada_points(planes, entries, colors, name == 'boss')
                     array(base + 'points', 'short', points)
@@ -414,7 +569,15 @@ def course_backgrounds(r, course, out):
                 for row in (1, 5):
                     a = word(r.d, 0x198AC + 20) + row * 32
                     alt[row * 16:row * 16 + 16] = [rgb24(word(r.pal, a + i)) for i in range(0, 32, 2)]
-                array(base + 'alt', 'long', alt)
+                bands, strip, columns, inks, pal_ext, alt_ext = meteor_strip(planes, entries, colors, alt)
+                array(base + 'pal', 'long', pal_ext)
+                array(base + 'alt', 'long', alt_ext)
+                array(base + 'bands', 'long', bands)
+                array(base + 'strip', 'short', strip)
+                array(base + 'columns', 'short', columns)
+                array(base + 'inks', 'long', inks)
+            elif course != 3:
+                array(base + 'pal', 'long', colors)
         if course == 3:
             # IRQ.ASM chequered_tables, copied to WRAM at $7E:8A0D.
             # The first ten lines precede the HDMA runs. Pack the two
@@ -595,8 +758,8 @@ def title(r, f):
     palette, so the Arwing drawn over a star shows its own colour and the 3D's colour 0 the star,
     as BG1's transparent colour does. The foreground art gets its own indices from 192 (56 of the
     64 left). The foreground is written apart from the background (g_title_flow / fhigh and its
-    mask), with its first and last groups of rows: the engine anchors the logo to the top of its
-    screen and the portrait with the copyright to the bottom (the user, 2026-12-01).
+    mask), with its first and last groups of rows: the engine and preview use these bounds
+    to lay out the title in a centred 200-row area (src/titleart.c).
     The whole screen (the user, 2026-12-01: the intro uses all the resolution there is): outside
     the SNES's 256 x 190 the stars go on, the layer wrapped (it is 256 x 256), without the tiles
     of the glowing star; the foreground art only where the SNES shows it. Written, 320 pixels wide (the

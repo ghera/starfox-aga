@@ -169,6 +169,10 @@ g_c4_bg_meteor_tiles
 g_c4_bg_meteor_map
 g_c4_bg_meteor_pal
 g_c4_bg_meteor_alt
+g_c4_bg_meteor_bands
+g_c4_bg_meteor_strip
+g_c4_bg_meteor_columns
+g_c4_bg_meteor_inks
 g_stage_sfs15
 g_stage_sfs15_size
 g_c5_bg_orbit_tiles

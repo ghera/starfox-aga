@@ -20,6 +20,9 @@ LSP, built into the game; its MIT notice is in ../Licenses/LightSpeedPlayer.txt)
   armada.lsmusic        + armada.lsbank         Space Armada
   armada-boss.lsmusic   + armada-boss.lsbank    Space Armada boss
   armada-06.lsmusic     + armada-06.lsbank      Space Armada cue $06
+  meteor.lsmusic        + meteor.lsbank         Meteor
+  meteor-boss.lsmusic   + meteor-boss.lsbank    Meteor boss
+  down.lsmusic          + down.lsbank           player down
 
 The Corneria song was tracked for the Amiga by DJ Metune (https://www.youtube.com/watch?v=as7BU0lpheA),
 from Hajime Hirasawa's original music (1993).

@@ -36,20 +36,20 @@ GROUPS = {
             "ACA1 B289 B34D B369 BE20 C884 E6EC"
         ),
         0x01: (
-            "ACD9 ACF5 AD11 B2A5 B2C1 B3A1 B587 BC0C C478 C494 C504 C53C CC04 CC58 CD54 "
+            "ACBD ACD9 ACF5 AD11 B2A5 B2C1 B3A1 B587 BC0C BC28 BCEC C478 C494 C504 C53C CC04 CC58 CD54 "
             "CDA8 CE34 D400 D908 DA90 DF28 E708 E740 E75C E778 E794"
         ),
         0x08: (
-            "B411 B42D BE04 CDC4 D320 D33C E388"
+            "B3F5 B411 B42D BE04 CDC4 D320 D33C E388"
         ),
         0x09: (
             "B8BF BBF0 BC44 E4D8"
         ),
         0x20: (
-            "AEED B021 B219"
+            "AD9D AEED B021 B219"
         ),
         0x21: (
-            "ADD5 B075 B091 B0AD B101 B11D B139 B155"
+            "ADD5 ADF1 B075 B091 B0AD B101 B11D B139 B155"
         ),
     },
     0xD528: {
